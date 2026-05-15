@@ -31,3 +31,13 @@ CREATE TABLE vehicle(
     CONSTRAINT vehicle_chassis_uk UNIQUE(chassis_no),
     CONSTRAINT vehicle_owner_fk FOREIGN KEY(owner_id) REFERENCES driver(driver_id)
 );
+
+CREATE TABLE registration(
+    registration_no INT(6) AUTO_INCREMENT,
+    plate_no VARCHAR(10),
+    registration_date DATE,
+    expiry_date DATE,
+    status ENUM('active', 'expired', 'suspended') DEFAULT 'active',
+    CONSTRAINT registration_pk PRIMARY KEY(registration_no),
+    CONSTRAINT registration_plate_fk FOREIGN KEY(plate_no) REFERENCES vehicle(plate_no)
+);
