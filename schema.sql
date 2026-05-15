@@ -41,3 +41,19 @@ CREATE TABLE registration(
     CONSTRAINT registration_pk PRIMARY KEY(registration_no),
     CONSTRAINT registration_plate_fk FOREIGN KEY(plate_no) REFERENCES vehicle(plate_no)
 );
+
+CREATE TABLE violation(
+    violation_id INT(6) AUTO_INCREMENT,
+    driver_id INT(4),
+    plate_no VARCHAR(10),
+    violation_type VARCHAR(30),
+    violation_date DATE,
+    location VARCHAR(50),
+    city VARCHAR(30),
+    fine_amount DECIMAL(8,2),
+    officer VARCHAR(50),
+    status ENUM('unpaid', 'paid', 'contested') DEFAULT 'unpaid',
+    CONSTRAINT violation_pk PRIMARY KEY(violation_id),
+    CONSTRAINT violation_driver_fk FOREIGN KEY(driver_id) REFERENCES driver(driver_id),
+    CONSTRAINT violation_plate_fk FOREIGN KEY(plate_no) REFERENCES vehicle(plate_no)
+);
