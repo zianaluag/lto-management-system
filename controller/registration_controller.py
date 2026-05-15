@@ -1,3 +1,4 @@
+import pymysql
 from db import MariaDB
 from model.registration import Registration
 
@@ -20,7 +21,7 @@ class RegistrationController:
 
         return results
     
-    
+
     def get_by_vehicle(self, plate_no: str) -> list[Registration]:
         self.db.cur().execute(
             f"SELECT * FROM {self.TABLE_NAME} WHERE plate_no=%s ORDER BY registration_date DESC",
@@ -34,3 +35,21 @@ class RegistrationController:
             results.append(Registration(*row))
 
         return results
+    
+
+    def insert_registration(self, registration: Registration) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"INSERT INTO {self.TABLE_NAME}(plate_no, registration_date, expiry_date, status) VALUES (%s,%s,%s,%s)",
+                (
+                    registration.plate_no,
+                    registration.registration_date,
+                    registration.expiry_date,
+                    registration.status
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
