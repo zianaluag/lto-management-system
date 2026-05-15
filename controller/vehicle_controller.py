@@ -30,7 +30,7 @@ class VehicleController:
 
         return Vehicle(*raw_result)
     
-    
+
     def insert_vehicle(self, vehicle: Vehicle) -> bool | None:
         try:
             self.db.cur().execute(
@@ -45,6 +45,29 @@ class VehicleController:
                     vehicle.year,
                     vehicle.color,
                     vehicle.owner_id
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
+        
+    
+    def update_vehicle(self, vehicle: Vehicle) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"UPDATE {self.TABLE_NAME} SET engine_no=%s, chassis_no=%s, vehicle_type=%s, make=%s, model=%s, year=%s, color=%s, owner_id=%s WHERE plate_no=%s",
+                (
+                    vehicle.engine_no,
+                    vehicle.chassis_no,
+                    vehicle.vehicle_type,
+                    vehicle.make,
+                    vehicle.model,
+                    vehicle.year,
+                    vehicle.color,
+                    vehicle.owner_id,
+                    vehicle.plate_no
                 )
             )
             self.db.commit()
