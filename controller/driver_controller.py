@@ -125,12 +125,34 @@ class DriverController:
 
         return results
     
-    
+
     def filter_by_license_status(self, status: str) -> list[Driver]:
         self.db.cur().execute(
             f"SELECT * FROM {self.TABLE_NAME} WHERE license_status=%s",
             (status,)
         )
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Driver] = []
+
+        for row in raw_result:
+            results.append(Driver(*row))
+
+        return results
+    
+    
+    def filter_by_age_and_sex(self, min_age: int, max_age: int, sex: str | None = None) -> list[Driver]:
+        if sex is None:
+            self.db.cur().execute(
+                f"SELECT * FROM {self.TABLE_NAME} WHERE (YEAR(CURDATE()) - YEAR(birthdate)) BETWEEN %s AND %s",
+                (min_age, max_age)
+            )
+        else:
+            self.db.cur().execute(
+                f"SELECT * FROM {self.TABLE_NAME} WHERE (YEAR(CURDATE()) - YEAR(birthdate)) BETWEEN %s AND %s AND sex=%s",
+                (min_age, max_age, sex)
+            )
+
         raw_result = self.db.cur().fetchall()
 
         results: list[Driver] = []
