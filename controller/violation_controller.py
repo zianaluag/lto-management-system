@@ -85,3 +85,18 @@ class ViolationController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+    
+    def get_by_driver_in_date_range(self, driver_id: int, start_date, end_date) -> list[Violation]:
+        self.db.cur().execute(
+            f"SELECT * FROM {self.TABLE_NAME} WHERE driver_id=%s AND violation_date BETWEEN %s AND %s ORDER BY violation_date",
+            (driver_id, start_date, end_date)
+        )
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Violation] = []
+
+        for row in raw_result:
+            results.append(Violation(*row))
+
+        return results
