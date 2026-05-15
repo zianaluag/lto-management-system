@@ -22,6 +22,9 @@ class MainWindow:
         self.violation_ctrl = violation_ctrl
 
         self.root = tk.Tk()
+        self.root = tk.Tk()
+        self.root.title("LTO Information Management System")
+        self.root.geometry("900x600")
 
     def start(self):
         self.root.mainloop()
