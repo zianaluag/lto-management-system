@@ -71,3 +71,19 @@ INSERT INTO vehicle VALUES
 ('DEF9012', 'ENG003', 'CHS003', 'private', 'Mitsubishi', 'Mirage', 2019, 'Silver', 1),
 ('GHI3456', 'ENG004', 'CHS004', 'public', 'Toyota', 'Hiace', 2017, 'White', 3),
 ('JKL7890', 'ENG005', 'CHS005', 'motorcycle', 'Yamaha', 'Mio', 2021, 'Black', 5);
+
+INSERT INTO registration(plate_no, registration_date, expiry_date, status) VALUES
+('ABC1234', '2024-01-15', '2025-01-15', 'expired'),
+('ABC1234', '2025-01-20', '2026-01-20', 'active'),
+('XYZ5678', '2024-06-10', '2025-06-10', 'expired'),
+('DEF9012', '2025-03-05', '2026-03-05', 'active'),
+('GHI3456', '2023-09-12', '2024-09-12', 'expired'),
+('JKL7890', '2025-08-22', '2026-08-22', 'active');
+
+INSERT INTO violation(driver_id, plate_no, violation_type, violation_date, location, city, fine_amount, officer, status) VALUES
+(1, 'ABC1234', 'Overspeeding', '2025-02-14', 'EDSA', 'Quezon City', 1200.00, 'PO1 Cruz', 'paid'),
+(2, 'XYZ5678', 'No Helmet', '2025-03-22', 'Roxas Blvd', 'Manila', 500.00, 'PO2 Garcia', 'unpaid'),
+(1, 'DEF9012', 'Reckless Driving', '2025-04-10', 'C5 Road', 'Pasig', 2000.00, 'PO1 Cruz', 'contested'),
+(3, 'GHI3456', 'Beating Red Light', '2025-01-05', 'Ayala Ave', 'Makati', 1000.00, 'PO3 Reyes', 'paid'),
+(5, 'JKL7890', 'No Helmet', '2025-05-18', 'Mango Ave', 'Cebu City', 500.00, NULL, 'unpaid'),
+(2, 'XYZ5678', 'Illegal Parking', '2025-06-01', 'Taft Ave', 'Manila', 300.00, 'PO2 Garcia', 'paid');
