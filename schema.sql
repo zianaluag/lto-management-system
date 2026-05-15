@@ -57,3 +57,10 @@ CREATE TABLE violation(
     CONSTRAINT violation_driver_fk FOREIGN KEY(driver_id) REFERENCES driver(driver_id),
     CONSTRAINT violation_plate_fk FOREIGN KEY(plate_no) REFERENCES vehicle(plate_no)
 );
+
+INSERT INTO driver(full_name, birthdate, sex, address, license_no, license_type, license_status, license_issued, license_expiry) VALUES
+('Mary Grace Piattos', '1990-05-12', 'M', 'Quezon City', 'D01-90-001234', 'Professional', 'valid', '2020-05-12', '2025-05-12'),
+('The Rock Dela Rosa', '1985-08-22', 'F', 'Manila', 'D02-85-005678', 'Non-Professional', 'valid', '2021-08-22', '2026-08-22'),
+('Imee Mangga', '1995-03-10', 'M', 'Makati', 'D03-95-009876', 'Student', 'expired', '2019-03-10', '2024-03-10'),
+('Tatay Diggy Karton', '1988-11-30', 'F', 'Pasig', 'D04-88-003456', 'Professional', 'suspended', '2018-11-30', '2023-11-30'),
+('Binibining Baklang Harry', '1992-07-18', 'M', 'Cebu City', 'D05-92-007890', 'Non-Professional', 'valid', '2022-07-18', '2027-07-18');
