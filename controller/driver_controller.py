@@ -1,3 +1,4 @@
+import pymysql
 from db import MariaDB
 from model.driver import Driver
 
@@ -22,7 +23,7 @@ class DriverController:
         return results
     
 
-    
+
     def get_driver_by_id(self, driver_id: int) -> Driver | None:
         self.db.cur().execute(f"SELECT * FROM {self.TABLE_NAME} WHERE driver_id=%s", (driver_id,))
         raw_result = self.db.cur().fetchone()
@@ -31,3 +32,25 @@ class DriverController:
             return None
 
         return Driver(*raw_result)
+    
+    def insert_driver(self, driver: Driver) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"INSERT INTO {self.TABLE_NAME}(full_name, birthdate, sex, address, license_no, license_type, license_status, license_issued, license_expiry) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    driver.full_name,
+                    driver.birthdate,
+                    driver.sex,
+                    driver.address,
+                    driver.license_no,
+                    driver.license_type,
+                    driver.license_status,
+                    driver.license_issued,
+                    driver.license_expiry
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
