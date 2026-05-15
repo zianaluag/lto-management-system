@@ -8,3 +8,14 @@ class RegistrationController:
 
     def __init__(self, db: MariaDB):
         self.db = db
+
+    def get_all_registrations(self):
+        self.db.cur().execute(f"SELECT * FROM {self.TABLE_NAME}")
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Registration] = []
+
+        for row in raw_result:
+            results.append(Registration(*row))
+
+        return results
