@@ -1,3 +1,3 @@
-# CMSC 127 Project
+# LTO Information Management System
 
-A Python + Tkinter desktop app with MariaDB integration.
+CMSC 127 project. A Land Transportation Office information system built with Python, tkinter, and MariaDB.
