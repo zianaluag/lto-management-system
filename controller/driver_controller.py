@@ -54,3 +54,28 @@ class DriverController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+
+       
+        
+    def update_driver(self, driver: Driver) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"UPDATE {self.TABLE_NAME} SET full_name=%s, birthdate=%s, sex=%s, address=%s, license_no=%s, license_type=%s, license_status=%s, license_issued=%s, license_expiry=%s WHERE driver_id=%s",
+                (
+                    driver.full_name,
+                    driver.birthdate,
+                    driver.sex,
+                    driver.address,
+                    driver.license_no,
+                    driver.license_type,
+                    driver.license_status,
+                    driver.license_issued,
+                    driver.license_expiry,
+                    driver.driver_id
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
