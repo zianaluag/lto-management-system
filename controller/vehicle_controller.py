@@ -76,7 +76,7 @@ class VehicleController:
             print(f"A database error occurred: {e}")
             return None
         
-        
+
     def delete_vehicle(self, plate_no: str) -> bool | None:
         try:
             self.db.cur().execute(
@@ -88,3 +88,19 @@ class VehicleController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+    def get_vehicles_by_owner(self, owner_id: int) -> list[Vehicle]:
+        self.db.cur().execute(
+            f"SELECT * FROM {self.TABLE_NAME} WHERE owner_id=%s",
+            (owner_id,)
+        )
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Vehicle] = []
+
+        for row in raw_result:
+            results.append(Vehicle(*row))
+
+        return results
+    
+    
