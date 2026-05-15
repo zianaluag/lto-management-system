@@ -1,3 +1,4 @@
+import pymysql
 from db import MariaDB
 from model.vehicle import Vehicle
 
@@ -28,3 +29,26 @@ class VehicleController:
             return None
 
         return Vehicle(*raw_result)
+    
+    
+    def insert_vehicle(self, vehicle: Vehicle) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"INSERT INTO {self.TABLE_NAME} VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    vehicle.plate_no,
+                    vehicle.engine_no,
+                    vehicle.chassis_no,
+                    vehicle.vehicle_type,
+                    vehicle.make,
+                    vehicle.model,
+                    vehicle.year,
+                    vehicle.color,
+                    vehicle.owner_id
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
