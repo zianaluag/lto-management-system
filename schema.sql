@@ -15,3 +15,19 @@ CREATE TABLE driver(
     CONSTRAINT driver_pk PRIMARY KEY(driver_id),
     CONSTRAINT driver_license_uk UNIQUE(license_no)
 );
+
+CREATE TABLE vehicle(
+    plate_no VARCHAR(10),
+    engine_no VARCHAR(20),
+    chassis_no VARCHAR(20),
+    vehicle_type ENUM('motorcycle', 'private', 'public'),
+    make VARCHAR(20),
+    model VARCHAR(20),
+    year INT(4),
+    color VARCHAR(15),
+    owner_id INT(4),
+    CONSTRAINT vehicle_pk PRIMARY KEY(plate_no),
+    CONSTRAINT vehicle_engine_uk UNIQUE(engine_no),
+    CONSTRAINT vehicle_chassis_uk UNIQUE(chassis_no),
+    CONSTRAINT vehicle_owner_fk FOREIGN KEY(owner_id) REFERENCES driver(driver_id)
+);
