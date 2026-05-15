@@ -71,3 +71,16 @@ class RegistrationController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+
+    def delete_registration(self, registration_no: int) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"DELETE FROM {self.TABLE_NAME} WHERE registration_no=%s",
+                (registration_no,)
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
