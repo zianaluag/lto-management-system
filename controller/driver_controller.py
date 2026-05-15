@@ -81,7 +81,7 @@ class DriverController:
             return None
         
 
-        
+
     def delete_driver(self, driver_id: int) -> bool | None:
         try:
             self.db.cur().execute(
@@ -93,3 +93,18 @@ class DriverController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+
+    def search_by_name(self, name: str) -> list[Driver]:
+        self.db.cur().execute(
+            f"SELECT * FROM {self.TABLE_NAME} WHERE full_name LIKE %s",
+            (f"%{name}%",)
+        )
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Driver] = []
+
+        for row in raw_result:
+            results.append(Driver(*row))
+
+        return results
