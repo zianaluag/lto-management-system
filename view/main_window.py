@@ -29,5 +29,19 @@ class MainWindow:
         self.notebook = ttk.Notebook(self.root)
         self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
 
+
+        # five empty tabs for the meanwhile
+        self.driver_frame = ttk.Frame(self.notebook)
+        self.vehicle_frame = ttk.Frame(self.notebook)
+        self.registration_frame = ttk.Frame(self.notebook)
+        self.violation_frame = ttk.Frame(self.notebook)
+        self.reports_frame = ttk.Frame(self.notebook)
+
+        self.notebook.add(self.driver_frame, text="Drivers")
+        self.notebook.add(self.vehicle_frame, text="Vehicles")
+        self.notebook.add(self.registration_frame, text="Registrations")
+        self.notebook.add(self.violation_frame, text="Violations")
+        self.notebook.add(self.reports_frame, text="Reports")
+
     def start(self):
         self.root.mainloop()
