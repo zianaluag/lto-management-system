@@ -14,3 +14,13 @@ class Violation:
     fine_amount: float | None = None
     officer: str | None = None
     status: str | None = None
+
+    def __str__(self):
+        return (
+            f"-----\n"
+            f"Violation ID: {self.violation_id}\tDate: {self.violation_date}\n"
+            f"Driver ID: {self.driver_id}\tPlate No: {self.plate_no}\n"
+            f"Type: {self.violation_type}\tFine: {self.fine_amount}\n"
+            f"Location: {self.location}, {self.city}\n"
+            f"Officer: {self.officer}\tStatus: {self.status}"
+        )
