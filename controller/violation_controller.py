@@ -60,7 +60,7 @@ class ViolationController:
             print(f"A database error occurred: {e}")
             return None
         
-        
+
     def update_status(self, violation_id: int, status: str) -> bool | None:
         try:
             self.db.cur().execute(
@@ -73,3 +73,15 @@ class ViolationController:
             print(f"A database error occurred: {e}")
             return None
         
+
+    def delete_violation(self, violation_id: int) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"DELETE FROM {self.TABLE_NAME} WHERE violation_id=%s",
+                (violation_id,)
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
