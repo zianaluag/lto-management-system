@@ -19,3 +19,12 @@ class VehicleController:
             results.append(Vehicle(*row))
 
         return results
+
+    def get_vehicle_by_plate(self, plate_no: str) -> Vehicle | None:
+        self.db.cur().execute(f"SELECT * FROM {self.TABLE_NAME} WHERE plate_no=%s", (plate_no,))
+        raw_result = self.db.cur().fetchone()
+
+        if raw_result is None:
+            return None
+
+        return Vehicle(*raw_result)
