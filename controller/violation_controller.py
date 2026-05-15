@@ -1,3 +1,4 @@
+import pymysql
 from db import MariaDB
 from model.violation import Violation
 
@@ -35,3 +36,26 @@ class ViolationController:
             results.append(Violation(*row))
 
         return results
+    
+
+    def insert_violation(self, violation: Violation) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"INSERT INTO {self.TABLE_NAME}(driver_id, plate_no, violation_type, violation_date, location, city, fine_amount, officer, status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    violation.driver_id,
+                    violation.plate_no,
+                    violation.violation_type,
+                    violation.violation_date,
+                    violation.location,
+                    violation.city,
+                    violation.fine_amount,
+                    violation.officer,
+                    violation.status
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
