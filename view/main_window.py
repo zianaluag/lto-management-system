@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import ttk
 
 from controller.driver_controller import DriverController
 from controller.vehicle_controller import VehicleController
@@ -22,9 +23,11 @@ class MainWindow:
         self.violation_ctrl = violation_ctrl
 
         self.root = tk.Tk()
-        self.root = tk.Tk()
         self.root.title("LTO Information Management System")
         self.root.geometry("900x600")
+
+        self.notebook = ttk.Notebook(self.root)
+        self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
 
     def start(self):
         self.root.mainloop()
