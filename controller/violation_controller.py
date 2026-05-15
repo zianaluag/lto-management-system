@@ -59,3 +59,17 @@ class ViolationController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+        
+    def update_status(self, violation_id: int, status: str) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"UPDATE {self.TABLE_NAME} SET status=%s WHERE violation_id=%s",
+                (status, violation_id)
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
+        
