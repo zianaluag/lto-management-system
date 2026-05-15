@@ -55,8 +55,8 @@ class DriverController:
             print(f"A database error occurred: {e}")
             return None
 
-       
-        
+
+
     def update_driver(self, driver: Driver) -> bool | None:
         try:
             self.db.cur().execute(
@@ -73,6 +73,20 @@ class DriverController:
                     driver.license_expiry,
                     driver.driver_id
                 )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
+        
+
+        
+    def delete_driver(self, driver_id: int) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"DELETE FROM {self.TABLE_NAME} WHERE driver_id=%s",
+                (driver_id,)
             )
             self.db.commit()
             return True
