@@ -53,3 +53,21 @@ class RegistrationController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+    def update_registration(self, registration: Registration) -> bool | None:
+        try:
+            self.db.cur().execute(
+                f"UPDATE {self.TABLE_NAME} SET plate_no=%s, registration_date=%s, expiry_date=%s, status=%s WHERE registration_no=%s",
+                (
+                    registration.plate_no,
+                    registration.registration_date,
+                    registration.expiry_date,
+                    registration.status,
+                    registration.registration_no
+                )
+            )
+            self.db.commit()
+            return True
+        except pymysql.Error as e:
+            print(f"A database error occurred: {e}")
+            return None
