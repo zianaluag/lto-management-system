@@ -140,7 +140,6 @@ class DriverController:
 
         return results
     
-    
     def filter_by_age_and_sex(self, min_age: int, max_age: int, sex: str | None = None) -> list[Driver]:
         if sex is None:
             self.db.cur().execute(
