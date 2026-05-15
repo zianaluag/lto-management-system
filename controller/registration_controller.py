@@ -84,3 +84,16 @@ class RegistrationController:
         except pymysql.Error as e:
             print(f"A database error occurred: {e}")
             return None
+        
+
+        
+    def get_expired_as_of(self, as_of_date) -> list:
+        self.db.cur().execute(
+            f"""SELECT r.registration_no, r.plate_no, v.make, v.model, v.year,
+                       r.registration_date, r.expiry_date, r.status
+                FROM {self.TABLE_NAME} r JOIN vehicle v ON r.plate_no=v.plate_no
+                WHERE r.expiry_date < %s
+                ORDER BY r.expiry_date DESC""",
+            (as_of_date,)
+        )
+        return self.db.cur().fetchall()
