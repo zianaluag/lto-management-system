@@ -89,6 +89,7 @@ class VehicleController:
             print(f"A database error occurred: {e}")
             return None
         
+    
     def get_vehicles_by_owner(self, owner_id: int) -> list[Vehicle]:
         self.db.cur().execute(
             f"SELECT * FROM {self.TABLE_NAME} WHERE owner_id=%s",
@@ -103,4 +104,18 @@ class VehicleController:
 
         return results
     
-    
+
+    def search_by_make_or_model(self, keyword: str) -> list[Vehicle]:
+        self.db.cur().execute(
+            f"SELECT * FROM {self.TABLE_NAME} WHERE make LIKE %s OR model LIKE %s",
+            (f"%{keyword}%", f"%{keyword}%")
+        )
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Vehicle] = []
+
+        for row in raw_result:
+            results.append(Vehicle(*row))
+
+        return results
+
