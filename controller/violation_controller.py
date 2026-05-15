@@ -100,3 +100,10 @@ class ViolationController:
             results.append(Violation(*row))
 
         return results
+    
+    def get_count_by_type_for_year(self, year: int) -> list:
+        self.db.cur().execute(
+            f"SELECT violation_type, COUNT(*) FROM {self.TABLE_NAME} WHERE YEAR(violation_date)=%s GROUP BY violation_type ORDER BY COUNT(*) DESC",
+            (year,)
+        )
+        return self.db.cur().fetchall()
