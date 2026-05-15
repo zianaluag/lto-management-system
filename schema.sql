@@ -64,3 +64,10 @@ INSERT INTO driver(full_name, birthdate, sex, address, license_no, license_type,
 ('Imee Mangga', '1995-03-10', 'M', 'Makati', 'D03-95-009876', 'Student', 'expired', '2019-03-10', '2024-03-10'),
 ('Tatay Diggy Karton', '1988-11-30', 'F', 'Pasig', 'D04-88-003456', 'Professional', 'suspended', '2018-11-30', '2023-11-30'),
 ('Binibining Baklang Harry', '1992-07-18', 'M', 'Cebu City', 'D05-92-007890', 'Non-Professional', 'valid', '2022-07-18', '2027-07-18');
+
+INSERT INTO vehicle VALUES
+('ABC1234', 'ENG001', 'CHS001', 'private', 'Toyota', 'Vios', 2018, 'White', 1),
+('XYZ5678', 'ENG002', 'CHS002', 'motorcycle', 'Honda', 'Click', 2020, 'Red', 2),
+('DEF9012', 'ENG003', 'CHS003', 'private', 'Mitsubishi', 'Mirage', 2019, 'Silver', 1),
+('GHI3456', 'ENG004', 'CHS004', 'public', 'Toyota', 'Hiace', 2017, 'White', 3),
+('JKL7890', 'ENG005', 'CHS005', 'motorcycle', 'Yamaha', 'Mio', 2021, 'Black', 5);
