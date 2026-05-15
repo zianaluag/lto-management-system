@@ -7,5 +7,11 @@ CREATE TABLE driver(
     birthdate DATE,
     sex ENUM('M', 'F'),
     address VARCHAR(100),
-    CONSTRAINT driver_pk PRIMARY KEY(driver_id)
+    license_no VARCHAR(15),
+    license_type ENUM('Student', 'Non-Professional', 'Professional'),
+    license_status ENUM('valid', 'expired', 'suspended', 'revoked') DEFAULT 'valid',
+    license_issued DATE,
+    license_expiry DATE,
+    CONSTRAINT driver_pk PRIMARY KEY(driver_id),
+    CONSTRAINT driver_license_uk UNIQUE(license_no)
 );
