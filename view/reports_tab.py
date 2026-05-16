@@ -41,6 +41,7 @@ class ReportsTab:
         self.build_expired_registrations()
         self.build_violations_by_driver()
         self.build_violation_count_by_type()
+        self.build_vehicles_by_city()
 
 
     def build_drivers_by_license_type(self):
@@ -408,7 +409,7 @@ class ReportsTab:
 
         tree.heading("violation_type", text="Violation Type")
         tree.heading("count", text="Count")
-        
+
         tree.pack(fill="both", expand=True, padx=5, pady=5)
 
         def on_generate():
@@ -422,6 +423,45 @@ class ReportsTab:
                 return
             
             rows = self.violation_ctrl.get_count_by_type_for_year(year)
+            for r in rows:
+                tree.insert("", "end", values=r)
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+
+
+
+    def build_vehicles_by_city(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="Vehicles in Violations by City")
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+        ttk.Label(input_frame, text="City:").pack(side="left", padx=5)
+        city_entry = ttk.Entry(input_frame, width=20)
+        city_entry.pack(side="left", padx=5)
+
+        columns = ("plate_no", "make", "model", "year", "color", "vehicle_type")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+        tree.heading("plate_no", text="Plate No")
+        tree.heading("make", text="Make")
+        tree.heading("model", text="Model")
+        tree.heading("year", text="Year")
+        tree.heading("color", text="Color")
+        tree.heading("vehicle_type", text="Type")
+
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+
+            city = city_entry.get().strip()
+
+            if not city:
+                return
+            
+            rows = self.violation_ctrl.get_vehicles_by_city(city)
             for r in rows:
                 tree.insert("", "end", values=r)
 
