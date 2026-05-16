@@ -39,7 +39,7 @@ class ReportsTab:
         self.build_expired_suspended_licenses()
         self.build_vehicles_by_owner()
         self.build_expired_registrations()
-
+        self.build_violations_by_driver()
 
 
     def build_drivers_by_license_type(self):
@@ -332,5 +332,61 @@ class ReportsTab:
             rows = self.registration_ctrl.get_expired_as_of(as_of)
             for r in rows:
                 tree.insert("", "end", values=r)
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+
+    
+
+    def build_violations_by_driver(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="Violations by Driver")
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+
+        ttk.Label(input_frame, text="Driver ID:").pack(side="left", padx=5)
+        driver_entry = ttk.Entry(input_frame, width=8)
+        driver_entry.pack(side="left", padx=5)
+        ttk.Label(input_frame, text="From:").pack(side="left", padx=5)
+        start_entry = ttk.Entry(input_frame, width=12)
+        start_entry.pack(side="left", padx=5)
+        ttk.Label(input_frame, text="To:").pack(side="left", padx=5)
+        end_entry = ttk.Entry(input_frame, width=12)
+        end_entry.pack(side="left", padx=5)
+
+        columns = ("violation_id", "plate_no", "violation_type", "date", "location", "city", "fine", "status")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+        tree.heading("violation_id", text="ID")
+        tree.heading("plate_no", text="Plate No")
+        tree.heading("violation_type", text="Type")
+        tree.heading("date", text="Date")
+        tree.heading("location", text="Location")
+        tree.heading("city", text="City")
+        tree.heading("fine", text="Fine")
+        tree.heading("status", text="Status")
+
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+
+            try:
+                driver_id = int(driver_entry.get())
+                start = datetime.strptime(start_entry.get(), "%Y-%m-%d").date()
+                end = datetime.strptime(end_entry.get(), "%Y-%m-%d").date()
+            except ValueError:
+                messagebox.showerror("Invalid", "Check Driver ID and date format (YYYY-MM-DD).")
+                return
+            
+            violations = self.violation_ctrl.get_by_driver_in_date_range(driver_id, start, end)
+            for v in violations:
+                tree.insert("", "end", values=(
+                    v.violation_id, v.plate_no, v.violation_type,
+                    v.violation_date, v.location, v.city, v.fine_amount, v.status,
+                ))
+
 
         ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
