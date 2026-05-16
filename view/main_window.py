@@ -6,6 +6,7 @@ from controller.vehicle_controller import VehicleController
 from controller.registration_controller import RegistrationController
 from controller.violation_controller import ViolationController
 
+from view.driver_tab import DriverTab
 
 class MainWindow:
     root: tk.Tk
@@ -42,6 +43,8 @@ class MainWindow:
         self.notebook.add(self.registration_frame, text="Registrations")
         self.notebook.add(self.violation_frame, text="Violations")
         self.notebook.add(self.reports_frame, text="Reports")
+
+        DriverTab(self.driver_frame, self.driver_ctrl)
 
     def start(self):
         self.root.mainloop()
