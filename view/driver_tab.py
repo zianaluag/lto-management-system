@@ -37,6 +37,9 @@ class DriverTab:
         self.tree.pack(fill="x", padx=5, pady=5)
         self.tree.bind("<<TreeviewSelect>>", self.on_row_select)
 
+
+
+
         search_frame = ttk.LabelFrame(self.parent, text="Search by Name")
 
         self.search_entry = ttk.Entry(search_frame, width=30)
@@ -45,6 +48,25 @@ class DriverTab:
         ttk.Button(search_frame, text="Show All", command=self.refresh).pack(side="left", padx=5)
 
         search_frame.pack(fill="x", padx=5, pady=5, before=self.tree)
+
+
+
+
+        filter_frame = ttk.LabelFrame(self.parent, text="Filters")
+
+        ttk.Label(filter_frame, text="License Type:").pack(side="left", padx=5)
+        self.filter_type = ttk.Combobox(filter_frame, values=["All", "Student", "Non-Professional", "Professional"], state="readonly", width=18)
+        self.filter_type.set("All")
+        self.filter_type.pack(side="left", padx=5)
+        self.filter_type.bind("<<ComboboxSelected>>", self.on_filter)
+
+        ttk.Label(filter_frame, text="Status:").pack(side="left", padx=5)
+        self.filter_status = ttk.Combobox(filter_frame, values=["All", "valid", "expired", "suspended", "revoked"], state="readonly", width=15)
+        self.filter_status.set("All")
+        self.filter_status.pack(side="left", padx=5)
+        self.filter_status.bind("<<ComboboxSelected>>", self.on_filter)
+
+        filter_frame.pack(fill="x", padx=5, pady=5, before=self.tree)
 
 
 
@@ -248,6 +270,27 @@ class DriverTab:
             return
 
         drivers = self.driver_ctrl.search_by_name(keyword)
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        for d in drivers:
+            self.tree.insert("", "end", values=(
+                d.driver_id, d.full_name, d.birthdate, d.sex,
+                d.license_no, d.license_type, d.license_status,
+            ))
+
+
+    def on_filter(self, event):
+        license_type = self.filter_type.get()
+        license_status = self.filter_status.get()
+
+        if license_type != "All":
+            drivers = self.driver_ctrl.filter_by_license_type(license_type)
+        elif license_status != "All":
+            drivers = self.driver_ctrl.filter_by_license_status(license_status)
+        else:
+            self.refresh()
+            return
+
         for item in self.tree.get_children():
             self.tree.delete(item)
         for d in drivers:
