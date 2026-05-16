@@ -37,6 +37,7 @@ class ReportsTab:
         self.build_drivers_by_age_range()
         self.build_drivers_by_sex()
         self.build_expired_suspended_licenses()
+        self.build_vehicles_by_owner()
 
 
 
@@ -244,3 +245,47 @@ class ReportsTab:
         btn_frame.pack(fill="x", padx=5, pady=5)
 
         ttk.Button(btn_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+
+
+    
+    def build_vehicles_by_owner(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="Vehicles by Owner")
+
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+        ttk.Label(input_frame, text="Driver ID:").pack(side="left", padx=5)
+        driver_entry = ttk.Entry(input_frame, width=10)
+        driver_entry.pack(side="left", padx=5)
+
+        columns = ("plate_no", "vehicle_type", "make", "model", "year", "color")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+        tree.heading("plate_no", text="Plate No")
+        tree.heading("vehicle_type", text="Type")
+        tree.heading("make", text="Make")
+        tree.heading("model", text="Model")
+        tree.heading("year", text="Year")
+        tree.heading("color", text="Color")
+
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+
+
+            try:
+                owner_id = int(driver_entry.get())
+            except ValueError:
+                messagebox.showerror("Invalid", "Driver ID must be a number.")
+                return
+            vehicles = self.vehicle_ctrl.get_vehicles_by_owner(owner_id)
+
+            for v in vehicles:
+                tree.insert("", "end", values=(
+                    v.plate_no, v.vehicle_type, v.make, v.model, v.year, v.color,
+                ))
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
