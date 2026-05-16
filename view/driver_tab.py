@@ -1,8 +1,9 @@
 import tkinter as tk
-from tkinter import ttk
+from datetime import datetime
+from tkinter import ttk, messagebox
 
 from controller.driver_controller import DriverController
-
+from model.driver import Driver
 
 class DriverTab:
     driver_ctrl: DriverController
@@ -76,7 +77,13 @@ class DriverTab:
         self.expiry_entry.grid(row=4, column=1, padx=5, pady=2, sticky="w")
 
 
+        btn_frame = ttk.Frame(self.parent)
+        btn_frame.pack(fill="x", padx=5, pady=5)
 
+        ttk.Button(btn_frame, text="Add", command=self.on_add).pack(side="left", padx=2)
+        ttk.Button(btn_frame, text="Clear", command=self.clear_form).pack(side="left", padx=2)
+
+        
         self.refresh()
 
 
@@ -95,3 +102,46 @@ class DriverTab:
                 d.license_type,
                 d.license_status,
             ))
+
+    def on_add(self):
+        try:
+            birthdate = datetime.strptime(self.birthdate_entry.get(), "%Y-%m-%d").date() if self.birthdate_entry.get() else None
+            issued = datetime.strptime(self.issued_entry.get(), "%Y-%m-%d").date() if self.issued_entry.get() else None
+            expiry = datetime.strptime(self.expiry_entry.get(), "%Y-%m-%d").date() if self.expiry_entry.get() else None
+        except ValueError:
+            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            return
+
+        driver = Driver(
+            driver_id=0,
+            full_name=self.name_entry.get() or None,
+            birthdate=birthdate,
+            sex=self.sex_entry.get() or None,
+            address=self.address_entry.get() or None,
+            license_no=self.license_no_entry.get() or None,
+            license_type=self.license_type_entry.get() or None,
+            license_status=self.license_status_entry.get() or None,
+            license_issued=issued,
+            license_expiry=expiry,
+        )
+
+        result = self.driver_ctrl.insert_driver(driver)
+        if result is None:
+            messagebox.showerror("Error", "Failed to add driver.")
+            return
+
+        messagebox.showinfo("Success", "Driver added.")
+        self.refresh()
+        self.clear_form()
+
+    def clear_form(self):
+        self.name_entry.delete(0, tk.END)
+        self.birthdate_entry.delete(0, tk.END)
+        self.sex_entry.set("")
+        self.address_entry.delete(0, tk.END)
+        self.license_no_entry.delete(0, tk.END)
+        self.license_type_entry.set("")
+        self.license_status_entry.set("")
+        self.issued_entry.delete(0, tk.END)
+        self.expiry_entry.delete(0, tk.END)
+        self.selected_id = None
