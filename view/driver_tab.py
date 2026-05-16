@@ -86,6 +86,7 @@ class DriverTab:
 
         ttk.Button(btn_frame, text="Add", command=self.on_add).pack(side="left", padx=2)
         ttk.Button(btn_frame, text="Edit", command=self.on_edit).pack(side="left", padx=2)
+        ttk.Button(btn_frame, text="Delete", command=self.on_delete).pack(side="left", padx=2)
         ttk.Button(btn_frame, text="Clear", command=self.clear_form).pack(side="left", padx=2)
 
         
@@ -210,5 +211,24 @@ class DriverTab:
             return
 
         messagebox.showinfo("Success", "Driver updated.")
+        self.refresh()
+        self.clear_form()
+
+
+    def on_delete(self):
+        if self.selected_id is None:
+            messagebox.showwarning("No Selection", "Select a driver to delete.")
+            return
+
+        confirm = messagebox.askyesno("Confirm Delete", "Are you sure you want to delete this driver?")
+        if not confirm:
+            return
+
+        result = self.driver_ctrl.delete_driver(self.selected_id)
+        if result is None:
+            messagebox.showerror("Error", "Failed to delete driver.")
+            return
+
+        messagebox.showinfo("Success", "Driver deleted.")
         self.refresh()
         self.clear_form()
