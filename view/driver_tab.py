@@ -34,3 +34,23 @@ class DriverTab:
         self.tree.column("license_status", width=100)
 
         self.tree.pack(fill="x", padx=5, pady=5)
+
+
+        self.refresh()
+
+
+    def refresh(self):
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+
+        drivers = self.driver_ctrl.get_all_drivers()
+        for d in drivers:
+            self.tree.insert("", "end", values=(
+                d.driver_id,
+                d.full_name,
+                d.birthdate,
+                d.sex,
+                d.license_no,
+                d.license_type,
+                d.license_status,
+            ))
