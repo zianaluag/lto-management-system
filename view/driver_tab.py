@@ -36,6 +36,47 @@ class DriverTab:
         self.tree.pack(fill="x", padx=5, pady=5)
 
 
+        form = ttk.LabelFrame(self.parent, text="Driver Details")
+        form.pack(fill="x", padx=5, pady=5)
+
+        ttk.Label(form, text="Full Name:").grid(row=0, column=0, padx=5, pady=2, sticky="e")
+        self.name_entry = ttk.Entry(form, width=30)
+        self.name_entry.grid(row=0, column=1, padx=5, pady=2)
+
+        ttk.Label(form, text="Birthdate (YYYY-MM-DD):").grid(row=0, column=2, padx=5, pady=2, sticky="e")
+        self.birthdate_entry = ttk.Entry(form, width=15)
+        self.birthdate_entry.grid(row=0, column=3, padx=5, pady=2)
+
+        ttk.Label(form, text="Sex:").grid(row=1, column=0, padx=5, pady=2, sticky="e")
+        self.sex_entry = ttk.Combobox(form, values=["M", "F"], width=5, state="readonly")
+        self.sex_entry.grid(row=1, column=1, padx=5, pady=2, sticky="w")
+
+        ttk.Label(form, text="Address:").grid(row=1, column=2, padx=5, pady=2, sticky="e")
+        self.address_entry = ttk.Entry(form, width=30)
+        self.address_entry.grid(row=1, column=3, padx=5, pady=2)
+
+        ttk.Label(form, text="License No:").grid(row=2, column=0, padx=5, pady=2, sticky="e")
+        self.license_no_entry = ttk.Entry(form, width=20)
+        self.license_no_entry.grid(row=2, column=1, padx=5, pady=2)
+
+        ttk.Label(form, text="License Type:").grid(row=2, column=2, padx=5, pady=2, sticky="e")
+        self.license_type_entry = ttk.Combobox(form, values=["Student", "Non-Professional", "Professional"], width=18, state="readonly")
+        self.license_type_entry.grid(row=2, column=3, padx=5, pady=2)
+
+        ttk.Label(form, text="License Status:").grid(row=3, column=0, padx=5, pady=2, sticky="e")
+        self.license_status_entry = ttk.Combobox(form, values=["valid", "expired", "suspended", "revoked"], width=18, state="readonly")
+        self.license_status_entry.grid(row=3, column=1, padx=5, pady=2)
+
+        ttk.Label(form, text="Issued (YYYY-MM-DD):").grid(row=3, column=2, padx=5, pady=2, sticky="e")
+        self.issued_entry = ttk.Entry(form, width=15)
+        self.issued_entry.grid(row=3, column=3, padx=5, pady=2)
+
+        ttk.Label(form, text="Expiry (YYYY-MM-DD):").grid(row=4, column=0, padx=5, pady=2, sticky="e")
+        self.expiry_entry = ttk.Entry(form, width=15)
+        self.expiry_entry.grid(row=4, column=1, padx=5, pady=2)
+
+
+
         self.refresh()
 
 
