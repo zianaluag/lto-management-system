@@ -36,6 +36,8 @@ class ReportsTab:
         self.build_drivers_by_license_status()
         self.build_drivers_by_age_range()
         self.build_drivers_by_sex()
+        self.build_expired_suspended_licenses()
+
 
 
     def build_drivers_by_license_type(self):
@@ -205,3 +207,40 @@ class ReportsTab:
                 ))
 
         ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+
+    
+
+    def build_expired_suspended_licenses(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="Expired/Suspended Licenses")
+
+        columns = ("driver_id", "full_name", "license_no", "license_type", "license_status", "license_expiry")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+        tree.heading("driver_id", text="ID")
+        tree.heading("full_name", text="Name")
+        tree.heading("license_no", text="License No")
+        tree.heading("license_type", text="Type")
+        tree.heading("license_status", text="Status")
+        tree.heading("license_expiry", text="Expiry")
+
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+
+            expired = self.driver_ctrl.filter_by_license_status("expired")
+            suspended = self.driver_ctrl.filter_by_license_status("suspended")
+
+            for d in expired + suspended:
+                tree.insert("", "end", values=(
+                    d.driver_id, d.full_name, d.license_no,
+                    d.license_type, d.license_status, d.license_expiry,
+                ))
+
+        btn_frame = ttk.Frame(frame)
+        btn_frame.pack(fill="x", padx=5, pady=5)
+
+        ttk.Button(btn_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
