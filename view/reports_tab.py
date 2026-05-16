@@ -35,6 +35,8 @@ class ReportsTab:
         self.build_drivers_by_license_type()
         self.build_drivers_by_license_status()
         self.build_drivers_by_age_range()
+        self.build_drivers_by_sex()
+
 
     def build_drivers_by_license_type(self):
         frame = ttk.Frame(self.notebook)
@@ -136,7 +138,7 @@ class ReportsTab:
         tree.heading("sex", text="Sex")
         tree.heading("license_type", text="Type")
         tree.heading("license_status", text="Status")
-        
+
         tree.pack(fill="both", expand=True, padx=5, pady=5)
 
 
@@ -152,6 +154,49 @@ class ReportsTab:
                 messagebox.showerror("Invalid", "Min and Max age must be integers.")
                 return
             drivers = self.driver_ctrl.filter_by_age_and_sex(min_age, max_age)
+
+            for d in drivers:
+                tree.insert("", "end", values=(
+                    d.driver_id, d.full_name, d.birthdate, d.sex,
+                    d.license_type, d.license_status,
+                ))
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+
+    
+
+    def build_drivers_by_sex(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="By Sex")
+
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+        ttk.Label(input_frame, text="Sex:").pack(side="left", padx=5)
+        sex_combo = ttk.Combobox(input_frame, values=["M", "F"], state="readonly", width=5)
+        sex_combo.pack(side="left", padx=5)
+
+        columns = ("driver_id", "full_name", "birthdate", "sex", "license_type", "license_status")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+        tree.heading("driver_id", text="ID")
+        tree.heading("full_name", text="Name")
+        tree.heading("birthdate", text="Birthdate")
+        tree.heading("sex", text="Sex")
+        tree.heading("license_type", text="Type")
+        tree.heading("license_status", text="Status")
+
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+            sex = sex_combo.get()
+
+            if not sex:
+                return
+            drivers = self.driver_ctrl.filter_by_age_and_sex(0, 200, sex)
 
             for d in drivers:
                 tree.insert("", "end", values=(
