@@ -10,6 +10,7 @@ from view.driver_tab import DriverTab
 from view.vehicle_tab import VehicleTab
 from view.registration_tab import RegistrationTab
 from view.violation_tab import ViolationTab
+from view.reports_tab import ReportsTab
 
 class MainWindow:
     root: tk.Tk
@@ -51,7 +52,7 @@ class MainWindow:
         VehicleTab(self.vehicle_frame, self.vehicle_ctrl)
         RegistrationTab(self.registration_frame, self.registration_ctrl)
         ViolationTab(self.violation_frame, self.violation_ctrl)
+        ReportsTab(self.reports_frame, self.driver_ctrl, self.vehicle_ctrl, self.registration_ctrl, self.violation_ctrl)
 
-        
     def start(self):
         self.root.mainloop()

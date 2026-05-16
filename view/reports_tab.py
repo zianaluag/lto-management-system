@@ -30,3 +30,48 @@ class ReportsTab:
 
         self.notebook = ttk.Notebook(self.parent)
         self.notebook.pack(fill="both", expand=True, padx=5, pady=5)
+
+
+        self.build_drivers_by_license_type()
+
+
+
+    def build_drivers_by_license_type(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="By License Type")
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+        ttk.Label(input_frame, text="License Type:").pack(side="left", padx=5)
+        type_combo = ttk.Combobox(input_frame, values=["Student", "Non-Professional", "Professional"], state="readonly", width=18)
+        type_combo.pack(side="left", padx=5)
+
+        columns = ("driver_id", "full_name", "birthdate", "sex", "license_no", "license_status")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+        tree.heading("driver_id", text="ID")
+        tree.heading("full_name", text="Name")
+        tree.heading("birthdate", text="Birthdate")
+        tree.heading("sex", text="Sex")
+        tree.heading("license_no", text="License No")
+        tree.heading("license_status", text="Status")
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+
+            license_type = type_combo.get()
+            if not license_type:
+                return
+            
+            drivers = self.driver_ctrl.filter_by_license_type(license_type)
+            for d in drivers:
+                tree.insert("", "end", values=(
+                    d.driver_id, d.full_name, d.birthdate, d.sex,
+                    d.license_no, d.license_status,
+                ))
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
