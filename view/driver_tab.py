@@ -14,4 +14,23 @@ class DriverTab:
         self.build()
 
     def build(self):
-        pass
+        columns = ("driver_id", "full_name", "birthdate", "sex", "license_no", "license_type", "license_status")
+        self.tree = ttk.Treeview(self.parent, columns=columns, show="headings", height=10)
+
+        self.tree.heading("driver_id", text="ID")
+        self.tree.heading("full_name", text="Name")
+        self.tree.heading("birthdate", text="Birthdate")
+        self.tree.heading("sex", text="Sex")
+        self.tree.heading("license_no", text="License No")
+        self.tree.heading("license_type", text="Type")
+        self.tree.heading("license_status", text="Status")
+
+        self.tree.column("driver_id", width=40)
+        self.tree.column("full_name", width=180)
+        self.tree.column("birthdate", width=100)
+        self.tree.column("sex", width=40)
+        self.tree.column("license_no", width=120)
+        self.tree.column("license_type", width=140)
+        self.tree.column("license_status", width=100)
+
+        self.tree.pack(fill="x", padx=5, pady=5)
