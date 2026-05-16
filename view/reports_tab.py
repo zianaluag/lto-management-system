@@ -38,6 +38,7 @@ class ReportsTab:
         self.build_drivers_by_sex()
         self.build_expired_suspended_licenses()
         self.build_vehicles_by_owner()
+        self.build_expired_registrations()
 
 
 
@@ -287,5 +288,49 @@ class ReportsTab:
                 tree.insert("", "end", values=(
                     v.plate_no, v.vehicle_type, v.make, v.model, v.year, v.color,
                 ))
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+
+
+    def build_expired_registrations(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="Expired Registrations")
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+
+        ttk.Label(input_frame, text="As of (YYYY-MM-DD):").pack(side="left", padx=5)
+        date_entry = ttk.Entry(input_frame, width=15)
+        date_entry.pack(side="left", padx=5)
+
+        columns = ("reg_no", "plate_no", "make", "model", "year", "reg_date", "expiry", "status")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+
+
+        tree.heading("reg_no", text="Reg No")
+        tree.heading("plate_no", text="Plate No")
+        tree.heading("make", text="Make")
+        tree.heading("model", text="Model")
+        tree.heading("year", text="Year")
+        tree.heading("reg_date", text="Registered")
+        tree.heading("expiry", text="Expiry")
+        tree.heading("status", text="Status")
+
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+
+            try:
+                as_of = datetime.strptime(date_entry.get(), "%Y-%m-%d").date()
+            except ValueError:
+                messagebox.showerror("Invalid Date", "Use YYYY-MM-DD format.")
+                return
+            
+            rows = self.registration_ctrl.get_expired_as_of(as_of)
+            for r in rows:
+                tree.insert("", "end", values=r)
 
         ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
