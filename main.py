@@ -8,8 +8,8 @@ from view.main_window import MainWindow
 
 if __name__ == "__main__":
     db = MariaDB(
-        user="root",
-        password="root",
+        user="lto_admin",
+        password="password123",
         database="lto",
     )
 
