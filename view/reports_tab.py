@@ -33,7 +33,7 @@ class ReportsTab:
 
 
         self.build_drivers_by_license_type()
-
+        self.build_drivers_by_license_status()
 
 
     def build_drivers_by_license_type(self):
@@ -72,6 +72,43 @@ class ReportsTab:
                 tree.insert("", "end", values=(
                     d.driver_id, d.full_name, d.birthdate, d.sex,
                     d.license_no, d.license_status,
+                ))
+
+        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+    
+
+
+    def build_drivers_by_license_status(self):
+        frame = ttk.Frame(self.notebook)
+        self.notebook.add(frame, text="By License Status")
+
+        input_frame = ttk.Frame(frame)
+        input_frame.pack(fill="x", padx=5, pady=5)
+        ttk.Label(input_frame, text="Status:").pack(side="left", padx=5)
+        status_combo = ttk.Combobox(input_frame, values=["valid", "expired", "suspended", "revoked"], state="readonly", width=15)
+        status_combo.pack(side="left", padx=5)
+
+        columns = ("driver_id", "full_name", "license_no", "license_type", "license_status", "license_expiry")
+        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+        tree.heading("driver_id", text="ID")
+        tree.heading("full_name", text="Name")
+        tree.heading("license_no", text="License No")
+        tree.heading("license_type", text="Type")
+        tree.heading("license_status", text="Status")
+        tree.heading("license_expiry", text="Expiry")
+        tree.pack(fill="both", expand=True, padx=5, pady=5)
+
+        def on_generate():
+            for item in tree.get_children():
+                tree.delete(item)
+            status = status_combo.get()
+            if not status:
+                return
+            drivers = self.driver_ctrl.filter_by_license_status(status)
+            for d in drivers:
+                tree.insert("", "end", values=(
+                    d.driver_id, d.full_name, d.license_no,
+                    d.license_type, d.license_status, d.license_expiry,
                 ))
 
         ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
