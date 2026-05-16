@@ -37,7 +37,14 @@ class DriverTab:
         self.tree.pack(fill="x", padx=5, pady=5)
         self.tree.bind("<<TreeviewSelect>>", self.on_row_select)
 
+        search_frame = ttk.LabelFrame(self.parent, text="Search by Name")
 
+        self.search_entry = ttk.Entry(search_frame, width=30)
+        self.search_entry.pack(side="left", padx=5, pady=5)
+        ttk.Button(search_frame, text="Search", command=self.on_search).pack(side="left", padx=5)
+        ttk.Button(search_frame, text="Show All", command=self.refresh).pack(side="left", padx=5)
+
+        search_frame.pack(fill="x", padx=5, pady=5, before=self.tree)
 
 
 
@@ -232,3 +239,19 @@ class DriverTab:
         messagebox.showinfo("Success", "Driver deleted.")
         self.refresh()
         self.clear_form()
+
+
+    def on_search(self):
+        keyword = self.search_entry.get().strip()
+        if not keyword:
+            self.refresh()
+            return
+
+        drivers = self.driver_ctrl.search_by_name(keyword)
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        for d in drivers:
+            self.tree.insert("", "end", values=(
+                d.driver_id, d.full_name, d.birthdate, d.sex,
+                d.license_no, d.license_type, d.license_status,
+            ))
