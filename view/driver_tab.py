@@ -35,6 +35,10 @@ class DriverTab:
         self.tree.column("license_status", width=100)
 
         self.tree.pack(fill="x", padx=5, pady=5)
+        self.tree.bind("<<TreeviewSelect>>", self.on_row_select)
+
+
+
 
 
         form = ttk.LabelFrame(self.parent, text="Driver Details")
@@ -81,6 +85,7 @@ class DriverTab:
         btn_frame.pack(fill="x", padx=5, pady=5)
 
         ttk.Button(btn_frame, text="Add", command=self.on_add).pack(side="left", padx=2)
+        ttk.Button(btn_frame, text="Edit", command=self.on_edit).pack(side="left", padx=2)
         ttk.Button(btn_frame, text="Clear", command=self.clear_form).pack(side="left", padx=2)
 
         
@@ -145,3 +150,65 @@ class DriverTab:
         self.issued_entry.delete(0, tk.END)
         self.expiry_entry.delete(0, tk.END)
         self.selected_id = None
+    
+
+
+    def on_row_select(self, event):
+        selection = self.tree.selection()
+        if not selection:
+            return
+
+        driver_id = int(self.tree.item(selection[0], "values")[0])
+        driver = self.driver_ctrl.get_driver_by_id(driver_id)
+        if driver is None:
+            return
+
+        self.selected_id = driver_id
+        self.clear_form()
+        self.selected_id = driver_id
+
+        if driver.full_name: self.name_entry.insert(0, driver.full_name)
+        if driver.birthdate: self.birthdate_entry.insert(0, str(driver.birthdate))
+        if driver.sex: self.sex_entry.set(driver.sex)
+        if driver.address: self.address_entry.insert(0, driver.address)
+        if driver.license_no: self.license_no_entry.insert(0, driver.license_no)
+        if driver.license_type: self.license_type_entry.set(driver.license_type)
+        if driver.license_status: self.license_status_entry.set(driver.license_status)
+        if driver.license_issued: self.issued_entry.insert(0, str(driver.license_issued))
+        if driver.license_expiry: self.expiry_entry.insert(0, str(driver.license_expiry))
+
+
+    def on_edit(self):
+        if self.selected_id is None:
+            messagebox.showwarning("No Selection", "Select a driver to edit.")
+            return
+
+        try:
+            birthdate = datetime.strptime(self.birthdate_entry.get(), "%Y-%m-%d").date() if self.birthdate_entry.get() else None
+            issued = datetime.strptime(self.issued_entry.get(), "%Y-%m-%d").date() if self.issued_entry.get() else None
+            expiry = datetime.strptime(self.expiry_entry.get(), "%Y-%m-%d").date() if self.expiry_entry.get() else None
+        except ValueError:
+            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            return
+
+        driver = Driver(
+            driver_id=self.selected_id,
+            full_name=self.name_entry.get() or None,
+            birthdate=birthdate,
+            sex=self.sex_entry.get() or None,
+            address=self.address_entry.get() or None,
+            license_no=self.license_no_entry.get() or None,
+            license_type=self.license_type_entry.get() or None,
+            license_status=self.license_status_entry.get() or None,
+            license_issued=issued,
+            license_expiry=expiry,
+        )
+
+        result = self.driver_ctrl.update_driver(driver)
+        if result is None:
+            messagebox.showerror("Error", "Failed to update driver.")
+            return
+
+        messagebox.showinfo("Success", "Driver updated.")
+        self.refresh()
+        self.clear_form()
