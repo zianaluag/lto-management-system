@@ -16,3 +16,5 @@ CMSC 127 project. A Land Transportation Office information system built with Pyt
 
 4. Run the app:
 `python3 main.py`
+
+<img src="assets\app_icon.svg" width="200" height="200">
