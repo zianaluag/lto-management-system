@@ -1,5 +1,5 @@
 import pymysql
-from db import MariaDB
+from sql_connector import MariaDB
 from models.registration import Registration
 
 

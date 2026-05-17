@@ -1,4 +1,4 @@
-from db import MariaDB
+from sql_connector import MariaDB
 from controllers.driver_controller import DriverController
 from controllers.vehicle_controller import VehicleController
 from controllers.registration_controller import RegistrationController
