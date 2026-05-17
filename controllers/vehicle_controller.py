@@ -1,6 +1,6 @@
 import pymysql
 from db import MariaDB
-from model.vehicle import Vehicle
+from models.vehicle import Vehicle
 
 
 class VehicleController:

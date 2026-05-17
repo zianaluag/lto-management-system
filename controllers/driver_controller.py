@@ -1,6 +1,6 @@
 import pymysql
 from db import MariaDB
-from model.driver import Driver
+from models.driver import Driver
 
 
 class DriverController:

@@ -1,9 +1,9 @@
 from db import MariaDB
-from controller.driver_controller import DriverController
-from controller.vehicle_controller import VehicleController
-from controller.registration_controller import RegistrationController
-from controller.violation_controller import ViolationController
-from view.main_window import MainWindow
+from controllers.driver_controller import DriverController
+from controllers.vehicle_controller import VehicleController
+from controllers.registration_controller import RegistrationController
+from controllers.violation_controller import ViolationController
+from views.main_window import MainWindow
 
 
 if __name__ == "__main__":

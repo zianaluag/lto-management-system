@@ -1,6 +1,6 @@
 import pymysql
 from db import MariaDB
-from model.registration import Registration
+from models.registration import Registration
 
 
 class RegistrationController:

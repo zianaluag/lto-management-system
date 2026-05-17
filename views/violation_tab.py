@@ -2,8 +2,8 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk, messagebox
 
-from controller.violation_controller import ViolationController
-from model.violation import Violation
+from controllers.violation_controller import ViolationController
+from models.violation import Violation
 
 
 class ViolationTab:

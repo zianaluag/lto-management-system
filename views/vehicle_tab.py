@@ -1,8 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from controller.vehicle_controller import VehicleController
-from model.vehicle import Vehicle
+from controllers.vehicle_controller import VehicleController
+from models.vehicle import Vehicle
 
 
 class VehicleTab:

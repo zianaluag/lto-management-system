@@ -1,6 +1,6 @@
 import pymysql
 from db import MariaDB
-from model.violation import Violation
+from models.violation import Violation
 
 
 class ViolationController:

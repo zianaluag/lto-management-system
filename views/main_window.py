@@ -1,16 +1,16 @@
 import tkinter as tk
 from tkinter import ttk
 
-from controller.driver_controller import DriverController
-from controller.vehicle_controller import VehicleController
-from controller.registration_controller import RegistrationController
-from controller.violation_controller import ViolationController
+from controllers.driver_controller import DriverController
+from controllers.vehicle_controller import VehicleController
+from controllers.registration_controller import RegistrationController
+from controllers.violation_controller import ViolationController
 
-from view.driver_tab import DriverTab
-from view.vehicle_tab import VehicleTab
-from view.registration_tab import RegistrationTab
-from view.violation_tab import ViolationTab
-from view.reports_tab import ReportsTab
+from views.driver_tab import DriverTab
+from views.vehicle_tab import VehicleTab
+from views.registration_tab import RegistrationTab
+from views.violation_tab import ViolationTab
+from views.reports_tab import ReportsTab
 
 class MainWindow:
     root: tk.Tk

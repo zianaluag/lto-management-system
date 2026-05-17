@@ -2,8 +2,8 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk, messagebox
 
-from controller.registration_controller import RegistrationController
-from model.registration import Registration
+from controllers.registration_controller import RegistrationController
+from models.registration import Registration
 
 
 class RegistrationTab:

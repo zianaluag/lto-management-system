@@ -2,8 +2,8 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk, messagebox
 
-from controller.driver_controller import DriverController
-from model.driver import Driver
+from controllers.driver_controller import DriverController
+from models.driver import Driver
 
 class DriverTab:
     driver_ctrl: DriverController
