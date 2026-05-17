@@ -107,3 +107,14 @@ class ViolationController:
             (year,)
         )
         return self.db.cur().fetchall()
+    
+
+    
+    def get_vehicles_by_city(self, city: str) -> list:
+        self.db.cur().execute(
+            f"""SELECT DISTINCT v.plate_no, v.make, v.model, v.year, v.color, v.vehicle_type
+                FROM {self.TABLE_NAME} viol JOIN vehicle v ON viol.plate_no=v.plate_no
+                WHERE viol.city=%s""",
+            (city,)
+        )
+        return self.db.cur().fetchall()
