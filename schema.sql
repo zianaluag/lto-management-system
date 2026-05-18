@@ -1,4 +1,9 @@
 CREATE DATABASE IF NOT EXISTS lto;
+
+CREATE USER IF NOT EXISTS 'lto_admin'@'localhost' IDENTIFIED BY 'password123';
+GRANT ALL PRIVILEGES ON lto.* TO 'lto_admin'@'localhost';
+FLUSH PRIVILEGES;
+
 USE lto;
 
 CREATE TABLE driver(
