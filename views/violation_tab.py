@@ -5,7 +5,7 @@ from views.dialog import show_error, show_success, show_warning, show_confirm
 from controllers.violation_controller import ViolationController
 from models.violation import Violation
 
-# ── Design tokens ─────────────────────────────────────────────────────────────
+# design tokens
 NAVY       = "#1B2A4A"
 GOLD       = "#F5A623"
 BG         = "#F4F6FA"
@@ -63,7 +63,7 @@ class ViolationTab:
     def build(self):
         self.parent.columnconfigure(0, weight=1)
 
-        # ── Filter card ───────────────────────────────────────────────────────
+        # filter card
         top_card = _card(self.parent)
         top_card.grid(row=0, column=0, padx=20, pady=(20, 8), sticky="ew")
 
@@ -90,7 +90,7 @@ class ViolationTab:
                       text_color=TEXT_MUTED, border_width=1, border_color=BORDER,
                       corner_radius=6, command=self.refresh).pack(side="left", padx=4)
 
-        # ── Table card ────────────────────────────────────────────────────────
+        # table card
         table_card = _card(self.parent)
         table_card.grid(row=1, column=0, padx=20, pady=8, sticky="ew")
         _section_label(table_card, "VIOLATION RECORDS")
@@ -115,7 +115,7 @@ class ViolationTab:
         self.rows_frame.pack(fill="x", padx=16, pady=(0, 12))
         self._col_specs = col_specs
 
-        # ── Details form ──────────────────────────────────────────────────────
+        # details form
         form_card = _card(self.parent)
         form_card.grid(row=2, column=0, padx=20, pady=8, sticky="ew")
         _section_label(form_card, "VIOLATION DETAILS")
@@ -136,7 +136,7 @@ class ViolationTab:
         _label(fg, "Status:",              4, 0)
         self.status_entry = _combo(fg, ["unpaid", "paid", "contested"], 4, 1, 160)
 
-        # ── Buttons ───────────────────────────────────────────────────────────
+        # buttons
         btn_frame = ctk.CTkFrame(self.parent, fg_color="transparent")
         btn_frame.grid(row=3, column=0, padx=20, pady=(4, 20), sticky="w")
         for label, bg, hover, cmd in [
@@ -157,7 +157,7 @@ class ViolationTab:
 
         self.refresh()
 
-    # ── Row renderer ──────────────────────────────────────────────────────────
+    # row renderer
     def _render_rows(self, violations):
         for w in self.rows_frame.winfo_children():
             w.destroy()
@@ -200,9 +200,10 @@ class ViolationTab:
         if v.location:       self.location_entry.insert(0, v.location)
         if v.city:           self.city_entry.insert(0, v.city)
         if v.fine_amount:    self.fine_entry.insert(0, str(v.fine_amount))
+        if v.officer:        self.officer_entry.insert(0, v.officer)
         if v.status:         self.status_entry.set(v.status)
 
-    # ── CRUD ──────────────────────────────────────────────────────────────────
+    # CRUD
     def refresh(self):
         self._render_rows(self.violation_ctrl.get_all_violations())
 
