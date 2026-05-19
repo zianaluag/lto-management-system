@@ -1,468 +1,499 @@
-import tkinter as tk
+import customtkinter as ctk
 from datetime import datetime
-from tkinter import ttk, messagebox
+from views.dialog import show_error, show_success, show_warning, show_confirm
 
 from controllers.driver_controller import DriverController
 from controllers.vehicle_controller import VehicleController
 from controllers.registration_controller import RegistrationController
 from controllers.violation_controller import ViolationController
 
+# ── Design tokens ─────────────────────────────────────────────────────────────
+NAVY        = "#1B2A4A"
+NAVY_HOVER  = "#243659"
+GOLD        = "#F5A623"
+BG          = "#F4F6FA"
+SURFACE     = "#FFFFFF"
+TEXT        = "#2D3748"
+TEXT_MUTED  = "#718096"
+BORDER      = "#E2E8F0"
+DANGER      = "#E74C3C"
+ACCENT_BLUE = "#2563EB"
+
+STATUS_COLORS = {
+    "valid":     ("#D1FAE5", "#065F46"),
+    "expired":   ("#FEE2E2", "#991B1B"),
+    "suspended": ("#FEF3C7", "#92400E"),
+    "revoked":   ("#F3F4F6", "#374151"),
+    "active":    ("#D1FAE5", "#065F46"),
+    "unpaid":    ("#FEE2E2", "#991B1B"),
+    "paid":      ("#D1FAE5", "#065F46"),
+    "contested": ("#FEF3C7", "#92400E"),
+}
+
+
+def _card(parent, **kw):
+    return ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12,
+                        border_width=1, border_color=BORDER, **kw)
+
+def _section_label(parent, text):
+    ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=11, weight="bold"),
+                 text_color=TEXT_MUTED).pack(anchor="w", padx=16, pady=(14, 2))
+    ctk.CTkFrame(parent, height=1, fg_color=BORDER).pack(fill="x", padx=16, pady=(0, 10))
+
+def _input_label(parent, text):
+    return ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=12),
+                        text_color=TEXT_MUTED)
+
+def _entry(parent, width=160, placeholder=""):
+    return ctk.CTkEntry(parent, width=width, height=32, placeholder_text=placeholder,
+                        fg_color=BG, border_color=BORDER, text_color=TEXT, corner_radius=6)
+
+def _combo(parent, values, width=180):
+    return ctk.CTkComboBox(parent, values=values, width=width, height=32,
+                           fg_color=BG, border_color=BORDER, text_color=TEXT,
+                           button_color=GOLD, button_hover_color="#E09515",
+                           dropdown_fg_color=SURFACE, dropdown_text_color=TEXT,
+                           dropdown_hover_color=BG, corner_radius=6, state="readonly")
+
+def _generate_btn(parent, cmd):
+    return ctk.CTkButton(parent, text="⚡  Generate", width=120, height=32,
+                         fg_color=ACCENT_BLUE, hover_color="#1D4ED8",
+                         text_color="white", corner_radius=8,
+                         font=ctk.CTkFont(size=13), command=cmd)
+
+
+def _build_table(parent, col_specs: list[tuple[str, int]]) -> ctk.CTkScrollableFrame:
+    """Renders a header row + returns a scrollable frame for data rows."""
+    header = ctk.CTkFrame(parent, fg_color=BG, corner_radius=6)
+    header.pack(fill="x", padx=16, pady=(0, 4))
+    for i, (name, w) in enumerate(col_specs):
+        ctk.CTkLabel(header, text=name, width=w,
+                     font=ctk.CTkFont(size=11, weight="bold"),
+                     text_color=TEXT_MUTED, anchor="w"
+                     ).grid(row=0, column=i, padx=4, pady=6, sticky="w")
+
+    rows_frame = ctk.CTkScrollableFrame(
+        parent, height=320, fg_color="transparent",
+        scrollbar_button_color=BORDER,
+        scrollbar_button_hover_color=TEXT_MUTED)
+    rows_frame.pack(fill="x", padx=16, pady=(0, 12))
+    return rows_frame
+
+
+def _fill_rows(rows_frame, col_specs, rows, status_col: int | None = None):
+    for w in rows_frame.winfo_children():
+        w.destroy()
+    for i, row in enumerate(rows):
+        row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
+        rf = ctk.CTkFrame(rows_frame, fg_color=row_bg, corner_radius=6)
+        rf.pack(fill="x", pady=1)
+        vals = list(row) if not hasattr(row, '__dict__') else [
+            getattr(row, attr, None) for attr in [
+                f[0].lower().replace(" ", "_") for f in col_specs
+            ]
+        ]
+        # Use raw tuple/list values if available
+        if hasattr(row, '_fields') or isinstance(row, (tuple, list)):
+            vals = list(row)
+        else:
+            vals = [getattr(row, a, None) for a in vars(row)]
+
+        for j, ((_, w), val) in enumerate(zip(col_specs, vals)):
+            if status_col is not None and j == status_col:
+                cell = ctk.CTkFrame(rf, fg_color="transparent", width=w)
+                cell.grid(row=0, column=j, padx=4, pady=4, sticky="w")
+                bg_c, fg_c = STATUS_COLORS.get(str(val), ("#F3F4F6", "#374151"))
+                ctk.CTkLabel(cell, text=str(val) if val else "—",
+                             fg_color=bg_c, text_color=fg_c, corner_radius=4,
+                             font=ctk.CTkFont(size=11, weight="bold"),
+                             width=w - 8, height=22).pack(anchor="w")
+            else:
+                ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
+                             width=w, font=ctk.CTkFont(size=12),
+                             text_color=TEXT, anchor="w"
+                             ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+
+
+def _fill_rows_objects(rows_frame, col_specs, objects, attr_names,
+                       status_col: int | None = None):
+    """Fill rows from a list of model objects given attribute names."""
+    for w in rows_frame.winfo_children():
+        w.destroy()
+    for i, obj in enumerate(objects):
+        row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
+        rf = ctk.CTkFrame(rows_frame, fg_color=row_bg, corner_radius=6)
+        rf.pack(fill="x", pady=1)
+        for j, ((_, w), attr) in enumerate(zip(col_specs, attr_names)):
+            val = getattr(obj, attr, None)
+            if status_col is not None and j == status_col:
+                cell = ctk.CTkFrame(rf, fg_color="transparent", width=w)
+                cell.grid(row=0, column=j, padx=4, pady=4, sticky="w")
+                bg_c, fg_c = STATUS_COLORS.get(str(val), ("#F3F4F6", "#374151"))
+                ctk.CTkLabel(cell, text=str(val) if val else "—",
+                             fg_color=bg_c, text_color=fg_c, corner_radius=4,
+                             font=ctk.CTkFont(size=11, weight="bold"),
+                             width=w - 8, height=22).pack(anchor="w")
+            else:
+                ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
+                             width=w, font=ctk.CTkFont(size=12),
+                             text_color=TEXT, anchor="w"
+                             ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+
 
 class ReportsTab:
-    driver_ctrl: DriverController
-    vehicle_ctrl: VehicleController
-    registration_ctrl: RegistrationController
-    violation_ctrl: ViolationController
-
-    def __init__(
-        self,
-        parent: ttk.Frame,
-        driver_ctrl: DriverController,
-        vehicle_ctrl: VehicleController,
-        registration_ctrl: RegistrationController,
-        violation_ctrl: ViolationController,
-    ):
-        self.parent = parent
-        self.driver_ctrl = driver_ctrl
-        self.vehicle_ctrl = vehicle_ctrl
+    def __init__(self, parent: ctk.CTkFrame,
+                 driver_ctrl: DriverController,
+                 vehicle_ctrl: VehicleController,
+                 registration_ctrl: RegistrationController,
+                 violation_ctrl: ViolationController):
+        self.parent            = parent
+        self.driver_ctrl       = driver_ctrl
+        self.vehicle_ctrl      = vehicle_ctrl
         self.registration_ctrl = registration_ctrl
-        self.violation_ctrl = violation_ctrl
+        self.violation_ctrl    = violation_ctrl
+        self._report_frames: dict[str, ctk.CTkFrame] = {}
+        self._nav_buttons:   dict[str, ctk.CTkButton] = {}
+        self.build()
 
-        self.notebook = ttk.Notebook(self.parent)
-        self.notebook.pack(fill="both", expand=True, padx=5, pady=5)
+    def build(self):
+        self.parent.columnconfigure(1, weight=1)
+        self.parent.rowconfigure(0, weight=1)
 
+        # ── Left sub-nav ──────────────────────────────────────────────────────
+        nav = ctk.CTkFrame(self.parent, width=190, fg_color="#EEF2F7",
+                           corner_radius=12, border_width=1, border_color=BORDER)
+        nav.grid(row=0, column=0, padx=(16, 8), pady=16, sticky="ns")
+        nav.grid_propagate(False)
+        nav.columnconfigure(0, weight=1)
 
-        self.build_drivers_by_license_type()
-        self.build_drivers_by_license_status()
-        self.build_drivers_by_age_range()
-        self.build_drivers_by_sex()
-        self.build_expired_suspended_licenses()
-        self.build_vehicles_by_owner()
-        self.build_expired_registrations()
-        self.build_violations_by_driver()
-        self.build_violation_count_by_type()
-        self.build_vehicles_by_city()
+        ctk.CTkLabel(nav, text="REPORT TYPE",
+                     font=ctk.CTkFont(size=10, weight="bold"),
+                     text_color=TEXT_MUTED
+                     ).grid(row=0, column=0, padx=12, pady=(14, 6), sticky="w")
 
+        reports = [
+            ("By License Type",           self._build_by_license_type),
+            ("By License Status",         self._build_by_license_status),
+            ("By Age Range",              self._build_by_age_range),
+            ("By Sex",                    self._build_by_sex),
+            ("Expired / Suspended",       self._build_expired_suspended),
+            ("Vehicles by Owner",         self._build_vehicles_by_owner),
+            ("Expired Registrations",     self._build_expired_registrations),
+            ("Violations by Driver",      self._build_violations_by_driver),
+            ("Violation Count by Type",   self._build_violation_count_by_type),
+            ("Vehicles in Violations",    self._build_vehicles_by_city),
+        ]
+        for i, (name, builder) in enumerate(reports):
+            btn = ctk.CTkButton(
+                nav, text=name, anchor="w", height=36,
+                font=ctk.CTkFont(size=12),
+                fg_color="transparent", text_color=TEXT,
+                hover_color="#D8E0EC", corner_radius=8,
+                command=lambda n=name, b=builder: self._show_report(n, b),
+            )
+            btn.grid(row=i + 1, column=0, padx=8, pady=2, sticky="ew")
+            self._nav_buttons[name] = btn
 
-    def build_drivers_by_license_type(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="By License Type")
+        # ── Right content area ────────────────────────────────────────────────
+        self.content = ctk.CTkScrollableFrame(
+            self.parent, fg_color=BG, corner_radius=0,
+            scrollbar_button_color=BORDER,
+            scrollbar_button_hover_color=TEXT_MUTED)
+        self.content.grid(row=0, column=1, padx=(0, 16), pady=16, sticky="nsew")
+        self.content.columnconfigure(0, weight=1)
 
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="License Type:").pack(side="left", padx=5)
-        type_combo = ttk.Combobox(input_frame, values=["Student", "Non-Professional", "Professional"], state="readonly", width=18)
-        type_combo.pack(side="left", padx=5)
+        # Default: show first report
+        first_name, first_builder = reports[0]
+        self._show_report(first_name, first_builder)
 
-        columns = ("driver_id", "full_name", "birthdate", "sex", "license_no", "license_status")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+    def _show_report(self, name: str, builder):
+        for f in self._report_frames.values():
+            f.grid_remove()
+        if name not in self._report_frames:
+            frame = ctk.CTkFrame(self.content, fg_color="transparent")
+            frame.grid(row=0, column=0, sticky="nsew")
+            frame.columnconfigure(0, weight=1)
+            builder(frame)
+            self._report_frames[name] = frame
+        else:
+            self._report_frames[name].grid()
+        for k, btn in self._nav_buttons.items():
+            btn.configure(fg_color=GOLD if k == name else "transparent",
+                          text_color=NAVY if k == name else TEXT)
 
-        tree.heading("driver_id", text="ID")
-        tree.heading("full_name", text="Name")
-        tree.heading("birthdate", text="Birthdate")
-        tree.heading("sex", text="Sex")
-        tree.heading("license_no", text="License No")
-        tree.heading("license_status", text="Status")
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
+    # ── Report builders ───────────────────────────────────────────────────────
+    def _build_by_license_type(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "DRIVERS BY LICENSE TYPE")
 
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "License Type:").pack(side="left", padx=(0, 8))
+        combo = _combo(ctrl_row, ["Student", "Non-Professional", "Professional"], 200)
+        combo.pack(side="left", padx=(0, 12))
 
+        col_specs = [("ID",60),("Name",200),("Birthdate",110),
+                     ("Sex",50),("License No",130),("Status",110)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["driver_id","full_name","birthdate","sex","license_no","license_status"]
 
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
+        def generate():
+            lt = combo.get()
+            if not lt: return
+            _fill_rows_objects(rows_f, col_specs,
+                               self.driver_ctrl.filter_by_license_type(lt),
+                               attrs, status_col=5)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-            license_type = type_combo.get()
-            if not license_type:
-                return
-            
-            drivers = self.driver_ctrl.filter_by_license_type(license_type)
-            for d in drivers:
-                tree.insert("", "end", values=(
-                    d.driver_id, d.full_name, d.birthdate, d.sex,
-                    d.license_no, d.license_status,
-                ))
+    def _build_by_license_status(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "DRIVERS BY LICENSE STATUS")
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
-    
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "Status:").pack(side="left", padx=(0, 8))
+        combo = _combo(ctrl_row, ["valid","expired","suspended","revoked"], 160)
+        combo.pack(side="left", padx=(0, 12))
 
+        col_specs = [("ID",60),("Name",200),("License No",130),
+                     ("Type",150),("Status",110),("Expiry",110)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["driver_id","full_name","license_no",
+                  "license_type","license_status","license_expiry"]
 
-    def build_drivers_by_license_status(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="By License Status")
+        def generate():
+            s = combo.get()
+            if not s: return
+            _fill_rows_objects(rows_f, col_specs,
+                               self.driver_ctrl.filter_by_license_status(s),
+                               attrs, status_col=4)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="Status:").pack(side="left", padx=5)
-        status_combo = ttk.Combobox(input_frame, values=["valid", "expired", "suspended", "revoked"], state="readonly", width=15)
-        status_combo.pack(side="left", padx=5)
+    def _build_by_age_range(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "DRIVERS BY AGE RANGE")
 
-        columns = ("driver_id", "full_name", "license_no", "license_type", "license_status", "license_expiry")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-        tree.heading("driver_id", text="ID")
-        tree.heading("full_name", text="Name")
-        tree.heading("license_no", text="License No")
-        tree.heading("license_type", text="Type")
-        tree.heading("license_status", text="Status")
-        tree.heading("license_expiry", text="Expiry")
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "Min Age:").pack(side="left", padx=(0, 6))
+        min_e = _entry(ctrl_row, 70, "e.g. 18"); min_e.pack(side="left", padx=(0, 12))
+        _input_label(ctrl_row, "Max Age:").pack(side="left", padx=(0, 6))
+        max_e = _entry(ctrl_row, 70, "e.g. 60"); max_e.pack(side="left", padx=(0, 12))
 
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-            status = status_combo.get()
-            if not status:
-                return
-            drivers = self.driver_ctrl.filter_by_license_status(status)
-            for d in drivers:
-                tree.insert("", "end", values=(
-                    d.driver_id, d.full_name, d.license_no,
-                    d.license_type, d.license_status, d.license_expiry,
-                ))
+        col_specs = [("ID",60),("Name",200),("Birthdate",110),
+                     ("Sex",50),("Type",150),("Status",110)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["driver_id","full_name","birthdate","sex","license_type","license_status"]
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
-
-    
-    def build_drivers_by_age_range(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="By Age Range")
-
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="Min Age:").pack(side="left", padx=5)
-        min_entry = ttk.Entry(input_frame, width=5)
-        min_entry.pack(side="left", padx=5)
-        ttk.Label(input_frame, text="Max Age:").pack(side="left", padx=5)
-        max_entry = ttk.Entry(input_frame, width=5)
-        max_entry.pack(side="left", padx=5)
-
-        columns = ("driver_id", "full_name", "birthdate", "sex", "license_type", "license_status")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-        tree.heading("driver_id", text="ID")
-        tree.heading("full_name", text="Name")
-        tree.heading("birthdate", text="Birthdate")
-        tree.heading("sex", text="Sex")
-        tree.heading("license_type", text="Type")
-        tree.heading("license_status", text="Status")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
-
+        def generate():
             try:
-                min_age = int(min_entry.get())
-                max_age = int(max_entry.get())
+                mn, mx = int(min_e.get()), int(max_e.get())
             except ValueError:
-                messagebox.showerror("Invalid", "Min and Max age must be integers.")
-                return
-            drivers = self.driver_ctrl.filter_by_age_and_sex(min_age, max_age)
+                show_error("Invalid", "Min and Max age must be integers."); return
+            _fill_rows_objects(rows_f, col_specs,
+                               self.driver_ctrl.filter_by_age_and_sex(mn, mx),
+                               attrs, status_col=5)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-            for d in drivers:
-                tree.insert("", "end", values=(
-                    d.driver_id, d.full_name, d.birthdate, d.sex,
-                    d.license_type, d.license_status,
-                ))
+    def _build_by_sex(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "DRIVERS BY SEX")
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "Sex:").pack(side="left", padx=(0, 8))
+        combo = _combo(ctrl_row, ["M", "F"], 100)
+        combo.pack(side="left", padx=(0, 12))
 
-    
+        col_specs = [("ID",60),("Name",200),("Birthdate",110),
+                     ("Sex",50),("Type",150),("Status",110)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["driver_id","full_name","birthdate","sex","license_type","license_status"]
 
-    def build_drivers_by_sex(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="By Sex")
+        def generate():
+            s = combo.get()
+            if not s: return
+            _fill_rows_objects(rows_f, col_specs,
+                               self.driver_ctrl.filter_by_age_and_sex(0, 200, s),
+                               attrs, status_col=5)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
+    def _build_expired_suspended(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "EXPIRED / SUSPENDED LICENSES")
 
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="Sex:").pack(side="left", padx=5)
-        sex_combo = ttk.Combobox(input_frame, values=["M", "F"], state="readonly", width=5)
-        sex_combo.pack(side="left", padx=5)
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
 
-        columns = ("driver_id", "full_name", "birthdate", "sex", "license_type", "license_status")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
+        col_specs = [("ID",60),("Name",200),("License No",130),
+                     ("Type",150),("Status",110),("Expiry",110)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["driver_id","full_name","license_no",
+                  "license_type","license_status","license_expiry"]
 
-        tree.heading("driver_id", text="ID")
-        tree.heading("full_name", text="Name")
-        tree.heading("birthdate", text="Birthdate")
-        tree.heading("sex", text="Sex")
-        tree.heading("license_type", text="Type")
-        tree.heading("license_status", text="Status")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-            sex = sex_combo.get()
-
-            if not sex:
-                return
-            drivers = self.driver_ctrl.filter_by_age_and_sex(0, 200, sex)
-
-            for d in drivers:
-                tree.insert("", "end", values=(
-                    d.driver_id, d.full_name, d.birthdate, d.sex,
-                    d.license_type, d.license_status,
-                ))
-
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
-
-    
-
-    def build_expired_suspended_licenses(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="Expired/Suspended Licenses")
-
-        columns = ("driver_id", "full_name", "license_no", "license_type", "license_status", "license_expiry")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-        tree.heading("driver_id", text="ID")
-        tree.heading("full_name", text="Name")
-        tree.heading("license_no", text="License No")
-        tree.heading("license_type", text="Type")
-        tree.heading("license_status", text="Status")
-        tree.heading("license_expiry", text="Expiry")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
-            expired = self.driver_ctrl.filter_by_license_status("expired")
+        def generate():
+            expired   = self.driver_ctrl.filter_by_license_status("expired")
             suspended = self.driver_ctrl.filter_by_license_status("suspended")
+            _fill_rows_objects(rows_f, col_specs, expired + suspended, attrs, status_col=4)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-            for d in expired + suspended:
-                tree.insert("", "end", values=(
-                    d.driver_id, d.full_name, d.license_no,
-                    d.license_type, d.license_status, d.license_expiry,
-                ))
+    def _build_vehicles_by_owner(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "VEHICLES BY OWNER")
 
-        btn_frame = ttk.Frame(frame)
-        btn_frame.pack(fill="x", padx=5, pady=5)
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "Driver ID:").pack(side="left", padx=(0, 8))
+        driver_e = _entry(ctrl_row, 100, "Driver ID"); driver_e.pack(side="left", padx=(0, 12))
 
-        ttk.Button(btn_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+        col_specs = [("Plate No",100),("Type",110),("Make",120),
+                     ("Model",120),("Year",70),("Color",100)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["plate_no","vehicle_type","make","model","year","color"]
 
-
-    
-    def build_vehicles_by_owner(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="Vehicles by Owner")
-
-
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="Driver ID:").pack(side="left", padx=5)
-        driver_entry = ttk.Entry(input_frame, width=10)
-        driver_entry.pack(side="left", padx=5)
-
-        columns = ("plate_no", "vehicle_type", "make", "model", "year", "color")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-        tree.heading("plate_no", text="Plate No")
-        tree.heading("vehicle_type", text="Type")
-        tree.heading("make", text="Make")
-        tree.heading("model", text="Model")
-        tree.heading("year", text="Year")
-        tree.heading("color", text="Color")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
-
-            try:
-                owner_id = int(driver_entry.get())
+        def generate():
+            try: owner_id = int(driver_e.get())
             except ValueError:
-                messagebox.showerror("Invalid", "Driver ID must be a number.")
-                return
-            vehicles = self.vehicle_ctrl.get_vehicles_by_owner(owner_id)
+                show_error("Invalid", "Driver ID must be a number."); return
+            _fill_rows_objects(rows_f, col_specs,
+                               self.vehicle_ctrl.get_vehicles_by_owner(owner_id), attrs)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-            for v in vehicles:
-                tree.insert("", "end", values=(
-                    v.plate_no, v.vehicle_type, v.make, v.model, v.year, v.color,
-                ))
+    def _build_expired_registrations(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "EXPIRED REGISTRATIONS")
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "As of:").pack(side="left", padx=(0, 8))
+        date_e = _entry(ctrl_row, 140, "YYYY-MM-DD"); date_e.pack(side="left", padx=(0, 12))
 
+        col_specs = [("Reg No",70),("Plate No",110),("Make",110),
+                     ("Model",110),("Year",70),("Registered",120),
+                     ("Expiry",120),("Status",110)]
+        rows_f = _build_table(card, col_specs)
 
-    def build_expired_registrations(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="Expired Registrations")
-
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-
-        ttk.Label(input_frame, text="As of (YYYY-MM-DD):").pack(side="left", padx=5)
-        date_entry = ttk.Entry(input_frame, width=15)
-        date_entry.pack(side="left", padx=5)
-
-        columns = ("reg_no", "plate_no", "make", "model", "year", "reg_date", "expiry", "status")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-
-        tree.heading("reg_no", text="Reg No")
-        tree.heading("plate_no", text="Plate No")
-        tree.heading("make", text="Make")
-        tree.heading("model", text="Model")
-        tree.heading("year", text="Year")
-        tree.heading("reg_date", text="Registered")
-        tree.heading("expiry", text="Expiry")
-        tree.heading("status", text="Status")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
-            try:
-                as_of = datetime.strptime(date_entry.get(), "%Y-%m-%d").date()
+        def generate():
+            try: as_of = datetime.strptime(date_e.get(), "%Y-%m-%d").date()
             except ValueError:
-                messagebox.showerror("Invalid Date", "Use YYYY-MM-DD format.")
-                return
-            
-            rows = self.registration_ctrl.get_expired_as_of(as_of)
-            for r in rows:
-                tree.insert("", "end", values=r)
+                show_error("Invalid Date", "Use YYYY-MM-DD format."); return
+            raw = self.registration_ctrl.get_expired_as_of(as_of)
+            for w in rows_f.winfo_children(): w.destroy()
+            for i, row in enumerate(raw):
+                row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
+                rf = ctk.CTkFrame(rows_f, fg_color=row_bg, corner_radius=6)
+                rf.pack(fill="x", pady=1)
+                for j, ((_, w), val) in enumerate(zip(col_specs, row)):
+                    if j == 7:
+                        cell = ctk.CTkFrame(rf, fg_color="transparent", width=w)
+                        cell.grid(row=0, column=j, padx=4, pady=4, sticky="w")
+                        bg_c, fg_c = STATUS_COLORS.get(str(val), ("#F3F4F6", "#374151"))
+                        ctk.CTkLabel(cell, text=str(val) if val else "—",
+                                     fg_color=bg_c, text_color=fg_c, corner_radius=4,
+                                     font=ctk.CTkFont(size=11, weight="bold"),
+                                     width=w-8, height=22).pack(anchor="w")
+                    else:
+                        ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
+                                     width=w, font=ctk.CTkFont(size=12),
+                                     text_color=TEXT, anchor="w"
+                                     ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+    def _build_violations_by_driver(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "VIOLATIONS BY DRIVER")
 
-    
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "Driver ID:").pack(side="left", padx=(0, 6))
+        driver_e = _entry(ctrl_row, 90, "ID"); driver_e.pack(side="left", padx=(0, 12))
+        _input_label(ctrl_row, "From:").pack(side="left", padx=(0, 6))
+        start_e  = _entry(ctrl_row, 120, "YYYY-MM-DD"); start_e.pack(side="left", padx=(0, 12))
+        _input_label(ctrl_row, "To:").pack(side="left", padx=(0, 6))
+        end_e    = _entry(ctrl_row, 120, "YYYY-MM-DD"); end_e.pack(side="left", padx=(0, 12))
 
-    def build_violations_by_driver(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="Violations by Driver")
+        col_specs = [("ID",55),("Plate",90),("Type",140),("Date",100),
+                     ("Location",120),("City",90),("Fine",80),("Status",100)]
+        rows_f = _build_table(card, col_specs)
+        attrs  = ["violation_id","plate_no","violation_type","violation_date",
+                  "location","city","fine_amount","status"]
 
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-
-        ttk.Label(input_frame, text="Driver ID:").pack(side="left", padx=5)
-        driver_entry = ttk.Entry(input_frame, width=8)
-        driver_entry.pack(side="left", padx=5)
-        ttk.Label(input_frame, text="From:").pack(side="left", padx=5)
-        start_entry = ttk.Entry(input_frame, width=12)
-        start_entry.pack(side="left", padx=5)
-        ttk.Label(input_frame, text="To:").pack(side="left", padx=5)
-        end_entry = ttk.Entry(input_frame, width=12)
-        end_entry.pack(side="left", padx=5)
-
-        columns = ("violation_id", "plate_no", "violation_type", "date", "location", "city", "fine", "status")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-        tree.heading("violation_id", text="ID")
-        tree.heading("plate_no", text="Plate No")
-        tree.heading("violation_type", text="Type")
-        tree.heading("date", text="Date")
-        tree.heading("location", text="Location")
-        tree.heading("city", text="City")
-        tree.heading("fine", text="Fine")
-        tree.heading("status", text="Status")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
+        def generate():
             try:
-                driver_id = int(driver_entry.get())
-                start = datetime.strptime(start_entry.get(), "%Y-%m-%d").date()
-                end = datetime.strptime(end_entry.get(), "%Y-%m-%d").date()
+                did   = int(driver_e.get())
+                start = datetime.strptime(start_e.get(), "%Y-%m-%d").date()
+                end   = datetime.strptime(end_e.get(),   "%Y-%m-%d").date()
             except ValueError:
-                messagebox.showerror("Invalid", "Check Driver ID and date format (YYYY-MM-DD).")
-                return
-            
-            violations = self.violation_ctrl.get_by_driver_in_date_range(driver_id, start, end)
-            for v in violations:
-                tree.insert("", "end", values=(
-                    v.violation_id, v.plate_no, v.violation_type,
-                    v.violation_date, v.location, v.city, v.fine_amount, v.status,
-                ))
+                show_error("Invalid", "Check Driver ID and date format (YYYY-MM-DD)."); return
+            _fill_rows_objects(rows_f, col_specs,
+                               self.violation_ctrl.get_by_driver_in_date_range(did, start, end),
+                               attrs, status_col=7)
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
+    def _build_violation_count_by_type(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "VIOLATION COUNT BY TYPE")
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "Year:").pack(side="left", padx=(0, 8))
+        year_e = _entry(ctrl_row, 100, "e.g. 2024"); year_e.pack(side="left", padx=(0, 12))
 
+        col_specs = [("Violation Type", 320), ("Count", 100)]
+        rows_f = _build_table(card, col_specs)
 
-    def build_violation_count_by_type(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="Violation Count by Type")
-
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="Year:").pack(side="left", padx=5)
-        year_entry = ttk.Entry(input_frame, width=8)
-        year_entry.pack(side="left", padx=5)
-
-        columns = ("violation_type", "count")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-        tree.heading("violation_type", text="Violation Type")
-        tree.heading("count", text="Count")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
-            try:
-                year = int(year_entry.get())
+        def generate():
+            try: year = int(year_e.get())
             except ValueError:
-                messagebox.showerror("Invalid", "Year must be a number.")
-                return
-            
-            rows = self.violation_ctrl.get_count_by_type_for_year(year)
-            for r in rows:
-                tree.insert("", "end", values=r)
+                show_error("Invalid", "Year must be a number."); return
+            raw = self.violation_ctrl.get_count_by_type_for_year(year)
+            for w in rows_f.winfo_children(): w.destroy()
+            for i, row in enumerate(raw):
+                row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
+                rf = ctk.CTkFrame(rows_f, fg_color=row_bg, corner_radius=6)
+                rf.pack(fill="x", pady=1)
+                for j, ((_, w), val) in enumerate(zip(col_specs, row)):
+                    ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
+                                 width=w, font=ctk.CTkFont(size=12),
+                                 text_color=TEXT, anchor="w"
+                                 ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+        _generate_btn(ctrl_row, generate).pack(side="left")
 
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+    def _build_vehicles_by_city(self, parent):
+        card = _card(parent)
+        card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
+        _section_label(card, "VEHICLES IN VIOLATIONS BY CITY")
 
+        ctrl_row = ctk.CTkFrame(card, fg_color="transparent")
+        ctrl_row.pack(fill="x", padx=16, pady=(0, 12))
+        _input_label(ctrl_row, "City:").pack(side="left", padx=(0, 8))
+        city_e = _entry(ctrl_row, 200, "e.g. Cebu City"); city_e.pack(side="left", padx=(0, 12))
 
+        col_specs = [("Plate No",110),("Make",120),("Model",120),
+                     ("Year",70),("Color",110),("Type",110)]
+        rows_f = _build_table(card, col_specs)
 
-    def build_vehicles_by_city(self):
-        frame = ttk.Frame(self.notebook)
-        self.notebook.add(frame, text="Vehicles in Violations by City")
-
-        input_frame = ttk.Frame(frame)
-        input_frame.pack(fill="x", padx=5, pady=5)
-        ttk.Label(input_frame, text="City:").pack(side="left", padx=5)
-        city_entry = ttk.Entry(input_frame, width=20)
-        city_entry.pack(side="left", padx=5)
-
-        columns = ("plate_no", "make", "model", "year", "color", "vehicle_type")
-        tree = ttk.Treeview(frame, columns=columns, show="headings", height=15)
-
-        tree.heading("plate_no", text="Plate No")
-        tree.heading("make", text="Make")
-        tree.heading("model", text="Model")
-        tree.heading("year", text="Year")
-        tree.heading("color", text="Color")
-        tree.heading("vehicle_type", text="Type")
-
-        tree.pack(fill="both", expand=True, padx=5, pady=5)
-
-        def on_generate():
-            for item in tree.get_children():
-                tree.delete(item)
-
-            city = city_entry.get().strip()
-
-            if not city:
-                return
-            
-            rows = self.violation_ctrl.get_vehicles_by_city(city)
-            for r in rows:
-                tree.insert("", "end", values=r)
-
-        ttk.Button(input_frame, text="Generate", command=on_generate).pack(side="left", padx=5)
+        def generate():
+            city = city_e.get().strip()
+            if not city: return
+            raw = self.violation_ctrl.get_vehicles_by_city(city)
+            for w in rows_f.winfo_children(): w.destroy()
+            for i, row in enumerate(raw):
+                row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
+                rf = ctk.CTkFrame(rows_f, fg_color=row_bg, corner_radius=6)
+                rf.pack(fill="x", pady=1)
+                for j, ((_, w), val) in enumerate(zip(col_specs, row)):
+                    ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
+                                 width=w, font=ctk.CTkFont(size=12),
+                                 text_color=TEXT, anchor="w"
+                                 ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+        _generate_btn(ctrl_row, generate).pack(side="left")
