@@ -11,6 +11,8 @@ from controllers.violation_controller import ViolationController
 NAVY        = "#1B2A4A"
 NAVY_HOVER  = "#243659"
 GOLD        = "#F5A623"
+GOLD_HOVER  = "#E09515"
+RED_RACE    = "#C0392B"
 BG          = "#F4F6FA"
 SURFACE     = "#FFFFFF"
 TEXT        = "#2D3748"
@@ -30,30 +32,50 @@ STATUS_COLORS = {
     "contested": ("#FEF3C7", "#92400E"),
 }
 
+# Row height estimate for dynamic table sizing
+_ROW_H      = 34   # px per data row
+_HEADER_H   = 38   # px for header row
+_MIN_ROWS   = 3    # minimum visible rows before scroll kicks in
+_MAX_ROWS   = 10   # maximum rows shown without scrolling
+
 
 def _card(parent, **kw):
     return ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12,
                         border_width=1, border_color=BORDER, **kw)
 
-def _section_label(parent, text):
-    ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=11, weight="bold"),
-                 text_color=TEXT_MUTED).pack(anchor="w", padx=16, pady=(14, 2))
-    ctk.CTkFrame(parent, height=1, fg_color=BORDER).pack(fill="x", padx=16, pady=(0, 10))
+
+def _racing_divider(parent):
+    """Gold + red double stripe — matches driver_tab style."""
+    div = ctk.CTkFrame(parent, fg_color="transparent")
+    div.pack(fill="x", padx=16, pady=(4, 10))
+    ctk.CTkFrame(div, height=3, fg_color=GOLD,     corner_radius=2).pack(fill="x")
+    ctk.CTkFrame(div, height=2, fg_color=RED_RACE, corner_radius=2).pack(fill="x", pady=(2, 0))
+
+
+def _section_label(parent, text: str):
+    ctk.CTkLabel(parent, text=text,
+                 font=ctk.CTkFont(size=11, weight="bold"),
+                 text_color=TEXT_MUTED).pack(anchor="w", padx=16, pady=(14, 0))
+    _racing_divider(parent)
+
 
 def _input_label(parent, text):
     return ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=12),
                         text_color=TEXT_MUTED)
 
+
 def _entry(parent, width=160, placeholder=""):
     return ctk.CTkEntry(parent, width=width, height=32, placeholder_text=placeholder,
                         fg_color=BG, border_color=BORDER, text_color=TEXT, corner_radius=6)
 
+
 def _combo(parent, values, width=180):
     return ctk.CTkComboBox(parent, values=values, width=width, height=32,
                            fg_color=BG, border_color=BORDER, text_color=TEXT,
-                           button_color=GOLD, button_hover_color="#E09515",
+                           button_color=GOLD, button_hover_color=GOLD_HOVER,
                            dropdown_fg_color=SURFACE, dropdown_text_color=TEXT,
                            dropdown_hover_color=BG, corner_radius=6, state="readonly")
+
 
 def _generate_btn(parent, cmd):
     return ctk.CTkButton(parent, text="⚡  Generate", width=120, height=32,
@@ -63,7 +85,11 @@ def _generate_btn(parent, cmd):
 
 
 def _build_table(parent, col_specs: list[tuple[str, int]]) -> ctk.CTkScrollableFrame:
-    """Renders a header row + returns a scrollable frame for data rows."""
+    """
+    Renders a header row + returns a scrollable frame for data rows.
+    Height starts compact and expands dynamically when rows are filled
+    (see _fill_rows / _fill_rows_objects which call _resize_table).
+    """
     header = ctk.CTkFrame(parent, fg_color=BG, corner_radius=6)
     header.pack(fill="x", padx=16, pady=(0, 4))
     for i, (name, w) in enumerate(col_specs):
@@ -73,32 +99,47 @@ def _build_table(parent, col_specs: list[tuple[str, int]]) -> ctk.CTkScrollableF
                      ).grid(row=0, column=i, padx=4, pady=6, sticky="w")
 
     rows_frame = ctk.CTkScrollableFrame(
-        parent, height=320, fg_color="transparent",
+        parent,
+        height=_MIN_ROWS * _ROW_H,   # ← compact default; grows after generate
+        fg_color="transparent",
         scrollbar_button_color=BORDER,
         scrollbar_button_hover_color=TEXT_MUTED)
     rows_frame.pack(fill="x", padx=16, pady=(0, 12))
     return rows_frame
 
 
-def _fill_rows(rows_frame, col_specs, rows, status_col: int | None = None):
+def _resize_table(rows_frame: ctk.CTkScrollableFrame, count: int):
+    """Resize the scrollable frame to fit 'count' rows (clamped to _MAX_ROWS)."""
+    visible = max(_MIN_ROWS, min(count, _MAX_ROWS))
+    rows_frame.configure(height=visible * _ROW_H + _HEADER_H)
+
+
+def _empty_state(rows_frame: ctk.CTkScrollableFrame, message="No results found."):
+    ctk.CTkLabel(rows_frame,
+                 text=f"🏁  {message}",
+                 font=ctk.CTkFont(size=13), text_color=TEXT_MUTED,
+                 justify="center").pack(pady=24)
+    _resize_table(rows_frame, _MIN_ROWS)
+
+
+def _fill_rows_objects(rows_frame, col_specs, objects, attr_names,
+                       status_col: int | None = None):
+    """Fill rows from a list of model objects given attribute names."""
     for w in rows_frame.winfo_children():
         w.destroy()
-    for i, row in enumerate(rows):
+
+    if not objects:
+        _empty_state(rows_frame)
+        return
+
+    _resize_table(rows_frame, len(objects))
+
+    for i, obj in enumerate(objects):
         row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
         rf = ctk.CTkFrame(rows_frame, fg_color=row_bg, corner_radius=6)
         rf.pack(fill="x", pady=1)
-        vals = list(row) if not hasattr(row, '__dict__') else [
-            getattr(row, attr, None) for attr in [
-                f[0].lower().replace(" ", "_") for f in col_specs
-            ]
-        ]
-        # Use raw tuple/list values if available
-        if hasattr(row, '_fields') or isinstance(row, (tuple, list)):
-            vals = list(row)
-        else:
-            vals = [getattr(row, a, None) for a in vars(row)]
-
-        for j, ((_, w), val) in enumerate(zip(col_specs, vals)):
+        for j, ((_, w), attr) in enumerate(zip(col_specs, attr_names)):
+            val = getattr(obj, attr, None)
             if status_col is not None and j == status_col:
                 cell = ctk.CTkFrame(rf, fg_color="transparent", width=w)
                 cell.grid(row=0, column=j, padx=4, pady=4, sticky="w")
@@ -114,17 +155,22 @@ def _fill_rows(rows_frame, col_specs, rows, status_col: int | None = None):
                              ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
 
 
-def _fill_rows_objects(rows_frame, col_specs, objects, attr_names,
-                       status_col: int | None = None):
-    """Fill rows from a list of model objects given attribute names."""
+def _fill_rows_raw(rows_frame, col_specs, rows, status_col: int | None = None):
+    """Fill rows from raw tuples/lists (e.g. direct SQL results)."""
     for w in rows_frame.winfo_children():
         w.destroy()
-    for i, obj in enumerate(objects):
+
+    if not rows:
+        _empty_state(rows_frame)
+        return
+
+    _resize_table(rows_frame, len(rows))
+
+    for i, row in enumerate(rows):
         row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
         rf = ctk.CTkFrame(rows_frame, fg_color=row_bg, corner_radius=6)
         rf.pack(fill="x", pady=1)
-        for j, ((_, w), attr) in enumerate(zip(col_specs, attr_names)):
-            val = getattr(obj, attr, None)
+        for j, ((_, w), val) in enumerate(zip(col_specs, row)):
             if status_col is not None and j == status_col:
                 cell = ctk.CTkFrame(rf, fg_color="transparent", width=w)
                 cell.grid(row=0, column=j, padx=4, pady=4, sticky="w")
@@ -171,6 +217,12 @@ class ReportsTab:
                      text_color=TEXT_MUTED
                      ).grid(row=0, column=0, padx=12, pady=(14, 6), sticky="w")
 
+        # Racing accent under nav header
+        accent_div = ctk.CTkFrame(nav, fg_color="transparent")
+        accent_div.grid(row=1, column=0, padx=8, pady=(0, 8), sticky="ew")
+        ctk.CTkFrame(accent_div, height=2, fg_color=GOLD, corner_radius=1).pack(fill="x")
+        ctk.CTkFrame(accent_div, height=1, fg_color=RED_RACE, corner_radius=1).pack(fill="x", pady=(1, 0))
+
         reports = [
             ("By License Type",           self._build_by_license_type),
             ("By License Status",         self._build_by_license_status),
@@ -191,7 +243,7 @@ class ReportsTab:
                 hover_color="#D8E0EC", corner_radius=8,
                 command=lambda n=name, b=builder: self._show_report(n, b),
             )
-            btn.grid(row=i + 1, column=0, padx=8, pady=2, sticky="ew")
+            btn.grid(row=i + 2, column=0, padx=8, pady=2, sticky="ew")
             self._nav_buttons[name] = btn
 
         # ── Right content area ────────────────────────────────────────────────
@@ -222,6 +274,7 @@ class ReportsTab:
                           text_color=NAVY if k == name else TEXT)
 
     # ── Report builders ───────────────────────────────────────────────────────
+
     def _build_by_license_type(self, parent):
         card = _card(parent)
         card.grid(row=0, column=0, pady=(0, 12), sticky="ew")
@@ -385,25 +438,7 @@ class ReportsTab:
             except ValueError:
                 show_error("Invalid Date", "Use YYYY-MM-DD format."); return
             raw = self.registration_ctrl.get_expired_as_of(as_of)
-            for w in rows_f.winfo_children(): w.destroy()
-            for i, row in enumerate(raw):
-                row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
-                rf = ctk.CTkFrame(rows_f, fg_color=row_bg, corner_radius=6)
-                rf.pack(fill="x", pady=1)
-                for j, ((_, w), val) in enumerate(zip(col_specs, row)):
-                    if j == 7:
-                        cell = ctk.CTkFrame(rf, fg_color="transparent", width=w)
-                        cell.grid(row=0, column=j, padx=4, pady=4, sticky="w")
-                        bg_c, fg_c = STATUS_COLORS.get(str(val), ("#F3F4F6", "#374151"))
-                        ctk.CTkLabel(cell, text=str(val) if val else "—",
-                                     fg_color=bg_c, text_color=fg_c, corner_radius=4,
-                                     font=ctk.CTkFont(size=11, weight="bold"),
-                                     width=w-8, height=22).pack(anchor="w")
-                    else:
-                        ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
-                                     width=w, font=ctk.CTkFont(size=12),
-                                     text_color=TEXT, anchor="w"
-                                     ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+            _fill_rows_raw(rows_f, col_specs, raw, status_col=7)
         _generate_btn(ctrl_row, generate).pack(side="left")
 
     def _build_violations_by_driver(self, parent):
@@ -456,16 +491,7 @@ class ReportsTab:
             except ValueError:
                 show_error("Invalid", "Year must be a number."); return
             raw = self.violation_ctrl.get_count_by_type_for_year(year)
-            for w in rows_f.winfo_children(): w.destroy()
-            for i, row in enumerate(raw):
-                row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
-                rf = ctk.CTkFrame(rows_f, fg_color=row_bg, corner_radius=6)
-                rf.pack(fill="x", pady=1)
-                for j, ((_, w), val) in enumerate(zip(col_specs, row)):
-                    ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
-                                 width=w, font=ctk.CTkFont(size=12),
-                                 text_color=TEXT, anchor="w"
-                                 ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+            _fill_rows_raw(rows_f, col_specs, raw)
         _generate_btn(ctrl_row, generate).pack(side="left")
 
     def _build_vehicles_by_city(self, parent):
@@ -486,14 +512,5 @@ class ReportsTab:
             city = city_e.get().strip()
             if not city: return
             raw = self.violation_ctrl.get_vehicles_by_city(city)
-            for w in rows_f.winfo_children(): w.destroy()
-            for i, row in enumerate(raw):
-                row_bg = SURFACE if i % 2 == 0 else "#F8FAFC"
-                rf = ctk.CTkFrame(rows_f, fg_color=row_bg, corner_radius=6)
-                rf.pack(fill="x", pady=1)
-                for j, ((_, w), val) in enumerate(zip(col_specs, row)):
-                    ctk.CTkLabel(rf, text=str(val) if val is not None else "—",
-                                 width=w, font=ctk.CTkFont(size=12),
-                                 text_color=TEXT, anchor="w"
-                                 ).grid(row=0, column=j, padx=4, pady=6, sticky="w")
+            _fill_rows_raw(rows_f, col_specs, raw)
         _generate_btn(ctrl_row, generate).pack(side="left")
