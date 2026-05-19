@@ -1,5 +1,4 @@
 import customtkinter as ctk
-from tkinter import messagebox
 from views.dialog import show_error, show_success, show_warning, show_confirm
 
 from controllers.vehicle_controller import VehicleController
@@ -165,7 +164,6 @@ class VehicleModal(ctk.CTkToplevel):
 
     def _prefill(self):
         v = self.vehicle
-        # Plate is disabled (PK), but we still show it
         self.plate_entry.configure(state="normal")
         if v.plate_no:     self.plate_entry.insert(0, v.plate_no)
         self.plate_entry.configure(state="disabled")
@@ -181,13 +179,13 @@ class VehicleModal(ctk.CTkToplevel):
     def _on_save(self):
         plate = self.vehicle.plate_no if self.is_edit else self.plate_entry.get()
         if not plate:
-            messagebox.showerror("Missing", "Plate No is required.")
+            show_error("Missing", "Plate No is required.")
             return
         try:
             year     = int(self.year_entry.get())  if self.year_entry.get()  else None
             owner_id = int(self.owner_entry.get()) if self.owner_entry.get() else None
         except ValueError:
-            messagebox.showerror("Invalid Number", "Year and Owner ID must be numbers.")
+            show_error("Invalid Number", "Year and Owner ID must be numbers.")
             return
 
         vehicle = Vehicle(
@@ -210,10 +208,10 @@ class VehicleModal(ctk.CTkToplevel):
             msg    = "Vehicle added to the roster! 🚘"
 
         if result is None:
-            messagebox.showerror("Error", "Failed to save vehicle. Check your inputs.")
+            show_error("Error", "Failed to save vehicle. Check your inputs.")
             return
 
-        messagebox.showinfo("Success", msg)
+        show_success("Success", msg)
         if self.on_save:
             self.on_save()
         self.destroy()
@@ -434,7 +432,7 @@ class VehicleTab:
             return
         vehicle = self.vehicle_ctrl.get_vehicle_by_plate(self.selected_plate)
         if vehicle is None:
-            messagebox.showerror("Error", "Could not load vehicle data.")
+            show_error("Error", "Could not load vehicle data.")
             return
         VehicleModal(self.parent, self.vehicle_ctrl, vehicle=vehicle, on_save=self.refresh)
 
@@ -443,12 +441,19 @@ class VehicleTab:
             return
         v = next((d for d in self._row_data if d.plate_no == self.selected_plate), None)
         label = f"{v.make} {v.model} ({self.selected_plate})" if v and v.make else self.selected_plate
-        if not show_confirm(f"Delete vehicle {label}?\n\nThis cannot be undone."):
+        if not show_confirm("Confirm Delete",
+                            f"Delete vehicle {label}?\n\nThis cannot be undone."):
             return
-        if self.vehicle_ctrl.delete_vehicle(self.selected_plate) is None:
-            show_error("Failed to delete vehicle.")
+        result = self.vehicle_ctrl.delete_vehicle(self.selected_plate)
+        if result is False:
+            show_error("Cannot Delete",
+                       "This vehicle still has registrations or violations on record. "
+                       "Remove those first.")
             return
-        show_success(f"{label} removed from records.")
+        if result is None:
+            show_error("Error", "Failed to delete vehicle.")
+            return
+        show_success("Removed 🚘", f"{label} removed from records.")
         self.refresh()
 
     def clear_selection(self):

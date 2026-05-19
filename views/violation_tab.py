@@ -1,6 +1,5 @@
 import customtkinter as ctk
 from datetime import datetime
-from tkinter import messagebox
 from views.dialog import show_error, show_success, show_warning, show_confirm
 
 from controllers.violation_controller import ViolationController
@@ -177,13 +176,13 @@ class ViolationModal(ctk.CTkToplevel):
             driver_id = int(self.driver_id_entry.get()) if self.driver_id_entry.get() else None
             fine      = float(self.fine_entry.get())    if self.fine_entry.get()      else None
         except ValueError:
-            messagebox.showerror("Invalid Number", "Driver ID must be an integer, fine must be a number.")
+            show_error("Invalid Number", "Driver ID must be an integer, fine must be a number.")
             return
         try:
             viol_date = datetime.strptime(self.date_entry.get(), "%Y-%m-%d").date() \
                         if self.date_entry.get() else None
         except ValueError:
-            messagebox.showerror("Invalid Date", "Date must be in YYYY-MM-DD format.")
+            show_error("Invalid Date", "Date must be in YYYY-MM-DD format.")
             return
 
         viol = Violation(
@@ -209,10 +208,10 @@ class ViolationModal(ctk.CTkToplevel):
             msg    = "Violation recorded! 🚨"
 
         if result is None:
-            messagebox.showerror("Error", "Failed to save violation.")
+            show_error("Error", "Failed to save violation.")
             return
 
-        messagebox.showinfo("Success", msg)
+        show_success("Success", msg)
         if self.on_save:
             self.on_save()
         self.destroy()
@@ -295,13 +294,13 @@ class StatusModal(ctk.CTkToplevel):
     def _on_save(self):
         status = self.status_combo.get()
         if not status:
-            messagebox.showerror("Missing", "Please select a status.")
+            show_error("Missing", "Please select a status.")
             return
         result = self.violation_ctrl.update_status(self.violation.violation_id, status)
         if result is None:
-            messagebox.showerror("Error", "Failed to update status.")
+            show_error("Error", "Failed to update status.")
             return
-        messagebox.showinfo("Success", "Status updated! ✅")
+        show_success("Success", "Status updated! ✅")
         if self.on_save:
             self.on_save()
         self.destroy()
@@ -514,7 +513,7 @@ class ViolationTab:
             return
         v = next((x for x in self._row_data if x.violation_id == self.selected_id), None)
         if v is None:
-            messagebox.showerror("Error", "Could not load violation data.")
+            show_error("Error", "Could not load violation data.")
             return
         ViolationModal(self.parent, self.violation_ctrl, violation=v, on_save=self.refresh)
 
@@ -523,19 +522,20 @@ class ViolationTab:
             return
         v = next((x for x in self._row_data if x.violation_id == self.selected_id), None)
         if v is None:
-            messagebox.showerror("Error", "Could not load violation data.")
+            show_error("Error", "Could not load violation data.")
             return
         StatusModal(self.parent, self.violation_ctrl, violation=v, on_save=self.refresh)
 
     def on_delete(self):
         if self.selected_id is None:
             return
-        if not show_confirm(f"Delete Violation #{self.selected_id}?\n\nThis cannot be undone."):
+        if not show_confirm("Confirm Delete",
+                            f"Delete Violation #{self.selected_id}?\n\nThis cannot be undone."):
             return
         if self.violation_ctrl.delete_violation(self.selected_id) is None:
-            show_error("Failed to delete violation.")
+            show_error("Error", "Failed to delete violation.")
             return
-        show_success(f"Violation #{self.selected_id} removed.")
+        show_success("Removed 🚨", f"Violation #{self.selected_id} removed.")
         self.refresh()
 
     def clear_selection(self):

@@ -1,6 +1,6 @@
 import customtkinter as ctk
 from datetime import datetime
-from tkinter import messagebox
+from views.dialog import show_error, show_success, show_warning, show_confirm
 
 from controllers.driver_controller import DriverController
 from models.driver import Driver
@@ -118,7 +118,7 @@ class DriverModal(ctk.CTkToplevel):
         ctk.CTkFrame(stripe, height=3, fg_color=GOLD).place(relx=0, rely=0, relwidth=1)
         ctk.CTkFrame(stripe, height=2, fg_color=RED_RACE).place(relx=0, rely=0.6, relwidth=1)
 
-        # ── Form — single column of label+field pairs in a 2-col grid ─────────
+        # ── Form — 2-col grid ─────────────────────────────────────────────────
         form = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=0)
         form.pack(fill="both", expand=True, padx=20, pady=16)
         form.columnconfigure(0, weight=1)
@@ -131,7 +131,7 @@ class DriverModal(ctk.CTkToplevel):
                                     text_color=TEXT, corner_radius=8)
             return make
 
-        def combo(values, width=None):
+        def combo(values):
             def make(p):
                 return ctk.CTkComboBox(p, values=values, height=36,
                                        fg_color=BG, border_color=BORDER,
@@ -204,7 +204,7 @@ class DriverModal(ctk.CTkToplevel):
             expiry    = datetime.strptime(self.expiry_entry.get(), "%Y-%m-%d").date() \
                         if self.expiry_entry.get() else None
         except ValueError:
-            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            show_error("Invalid Date", "Dates must be in YYYY-MM-DD format.")
             return
 
         driver = Driver(
@@ -228,10 +228,10 @@ class DriverModal(ctk.CTkToplevel):
             msg    = "Driver added to the roster! 🚗"
 
         if result is None:
-            messagebox.showerror("Error", "Failed to save driver. Check your inputs.")
+            show_error("Error", "Failed to save driver. Check your inputs.")
             return
 
-        messagebox.showinfo("Success", msg)
+        show_success("Success", msg)
         if self.on_save:
             self.on_save()
         self.destroy()
@@ -415,7 +415,6 @@ class DriverTab:
             values = [d.driver_id, d.full_name, d.birthdate,
                       d.sex, d.license_no, d.license_type, d.license_status]
 
-            # Use same COL_SPECS widths as header
             for j, (val, (_, col_w)) in enumerate(zip(values, COL_SPECS)):
                 if j == 6:
                     cell = ctk.CTkFrame(rf, fg_color="transparent", width=col_w)
@@ -438,7 +437,6 @@ class DriverTab:
 
             self._row_frames.append((rf, accent, i, row_bg))
 
-            # ── Hover bindings (merged from second version) ───────────────────
             def _on_hover(event, row_frame=rf, bg=row_bg, row_idx=i, is_enter=True):
                 if self.selected_id != self._row_data[row_idx].driver_id:
                     row_frame.configure(fg_color=BORDER if is_enter else bg)
@@ -472,7 +470,7 @@ class DriverTab:
             return
         driver = self.driver_ctrl.get_driver_by_id(self.selected_id)
         if driver is None:
-            messagebox.showerror("Error", "Could not load driver data.")
+            show_error("Error", "Could not load driver data.")
             return
         DriverModal(self.parent, self.driver_ctrl, driver=driver, on_save=self.refresh)
 
@@ -481,13 +479,19 @@ class DriverTab:
             return
         driver = self.driver_ctrl.get_driver_by_id(self.selected_id)
         name   = driver.full_name if driver else f"Driver #{self.selected_id}"
-        if not messagebox.askyesno("Confirm Delete",
-                                   f"Send {name} to the pit stop?\n\nThis cannot be undone."):
+        if not show_confirm("Confirm Delete",
+                            f"Send {name} to the pit stop?\n\nThis cannot be undone."):
             return
-        if self.driver_ctrl.delete_driver(self.selected_id) is None:
-            messagebox.showerror("Error", "Failed to delete driver.")
+        result = self.driver_ctrl.delete_driver(self.selected_id)
+        if result is False:
+            show_error("Cannot Delete",
+                       "This driver still owns vehicles or has violations on record. "
+                       "Remove those first.")
             return
-        messagebox.showinfo("Removed 🏁", f"{name} has been removed from the roster.")
+        if result is None:
+            show_error("Error", "Failed to delete driver.")
+            return
+        show_success("Removed 🏁", f"{name} has been removed from the roster.")
         self.refresh()
 
     def clear_selection(self):

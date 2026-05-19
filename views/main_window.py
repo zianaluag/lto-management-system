@@ -10,7 +10,7 @@ from views.registration_tab import RegistrationTab
 from views.violation_tab import ViolationTab
 from views.reports_tab import ReportsTab
 
-# ── Theme ────────────────────────────────────────────────────────────────────
+# theme
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
@@ -59,7 +59,6 @@ class MainWindow:
         h = int(screen_h * 0.85)
         self.root.geometry(f"{w}x{h}")
 
-        self.root.tk.call('tk', 'scaling', 2.0)
         self.root.title("LTO Information Management System")
         self.root.configure(fg_color=BG)
         self.root.resizable(True, True)
