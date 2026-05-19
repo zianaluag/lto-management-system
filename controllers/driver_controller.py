@@ -141,14 +141,15 @@ class DriverController:
         return results
     
     def filter_by_age_and_sex(self, min_age: int, max_age: int, sex: str | None = None) -> list[Driver]:
+        # use DATEDIFF/365 so the age accounts for whether the birthday has happened yet this year
         if sex is None:
             self.db.cur().execute(
-                f"SELECT * FROM {self.TABLE_NAME} WHERE (YEAR(CURDATE()) - YEAR(birthdate)) BETWEEN %s AND %s",
+                f"SELECT * FROM {self.TABLE_NAME} WHERE FLOOR(DATEDIFF(CURDATE(), birthdate) / 365) BETWEEN %s AND %s",
                 (min_age, max_age)
             )
         else:
             self.db.cur().execute(
-                f"SELECT * FROM {self.TABLE_NAME} WHERE (YEAR(CURDATE()) - YEAR(birthdate)) BETWEEN %s AND %s AND sex=%s",
+                f"SELECT * FROM {self.TABLE_NAME} WHERE FLOOR(DATEDIFF(CURDATE(), birthdate) / 365) BETWEEN %s AND %s AND sex=%s",
                 (min_age, max_age, sex)
             )
 
