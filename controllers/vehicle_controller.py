@@ -34,7 +34,7 @@ class VehicleController:
     def insert_vehicle(self, vehicle: Vehicle) -> bool | None:
         try:
             self.db.cur().execute(
-                f"INSERT INTO {self.TABLE_NAME} VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                f"INSERT INTO {self.TABLE_NAME}(plate_no, engine_no, chassis_no, vehicle_type, make, model, year, color, owner_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
                     vehicle.plate_no,
                     vehicle.engine_no,
@@ -118,4 +118,3 @@ class VehicleController:
             results.append(Vehicle(*row))
 
         return results
-
