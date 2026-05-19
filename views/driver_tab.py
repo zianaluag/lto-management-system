@@ -1,11 +1,11 @@
 import customtkinter as ctk
 from datetime import datetime
-from tkinter import messagebox
+from views.dialog import show_error, show_success, show_warning, show_confirm
 
 from controllers.driver_controller import DriverController
 from models.driver import Driver
 
-# ── Design tokens (must match main_window.py) ────────────────────────────────
+# design tokens
 NAVY       = "#1B2A4A"
 GOLD       = "#F5A623"
 BG         = "#F4F6FA"
@@ -26,7 +26,7 @@ STATUS_COLORS = {
 
 
 def _card(parent, **kwargs) -> ctk.CTkFrame:
-    """Reusable white card with subtle shadow effect."""
+    """reusable white card with subtle shadow effect"""
     return ctk.CTkFrame(
         parent,
         fg_color=SURFACE,
@@ -102,16 +102,15 @@ class DriverTab:
         self.selected_id: int | None = None
         self.build()
 
-    # ─────────────────────────────────────────────────────────────────────────
     def build(self):
         self.parent.columnconfigure(0, weight=1)
 
-        # ── 1. Search + filter card ──────────────────────────────────────────
+        # 1. search + filter card
         top_card = _card(self.parent)
         top_card.grid(row=0, column=0, padx=20, pady=(20, 8), sticky="ew")
         top_card.columnconfigure(1, weight=1)
 
-        # Search row
+        # search row
         search_row = ctk.CTkFrame(top_card, fg_color="transparent")
         search_row.pack(fill="x", padx=16, pady=(14, 6))
 
@@ -145,7 +144,7 @@ class DriverTab:
             corner_radius=6, command=self.refresh,
         ).pack(side="left", padx=4)
 
-        # Filter row
+        # filter row
         filter_row = ctk.CTkFrame(top_card, fg_color=BG, corner_radius=8)
         filter_row.pack(fill="x", padx=16, pady=(0, 14))
 
@@ -189,13 +188,13 @@ class DriverTab:
         self.filter_status.set("All")
         self.filter_status.pack(side="left", pady=8)
 
-        # ── 2. Table card ─────────────────────────────────────────────────────
+        # 2. table card
         table_card = _card(self.parent)
         table_card.grid(row=1, column=0, padx=20, pady=8, sticky="ew")
 
         _section_label(table_card, "DRIVER RECORDS")
 
-        # Header row
+        # header row
         col_specs = [
             ("ID",         40),
             ("Full Name",  200),
@@ -217,7 +216,7 @@ class DriverTab:
                 anchor="w",
             ).grid(row=0, column=i, padx=4, pady=6, sticky="w")
 
-        # Scrollable rows container
+        # scrollable rows container
         self.rows_frame = ctk.CTkScrollableFrame(
             table_card, height=220, fg_color="transparent",
             scrollbar_button_color=BORDER,
@@ -228,7 +227,7 @@ class DriverTab:
         self._row_widgets: list[dict] = []
         self._row_data:    list       = []
 
-        # ── 3. Details form card ──────────────────────────────────────────────
+        # 3. details form card
         form_card = _card(self.parent)
         form_card.grid(row=2, column=0, padx=20, pady=8, sticky="ew")
 
@@ -274,7 +273,7 @@ class DriverTab:
         _label(form_grid, "Expiry (YYYY-MM-DD):", 4, 0)
         self.expiry_entry = _entry(form_grid,     4, 1, width=140)
 
-        # ── 4. Action buttons ─────────────────────────────────────────────────
+        # 4. action buttons
         btn_card = ctk.CTkFrame(self.parent, fg_color="transparent")
         btn_card.grid(row=3, column=0, padx=20, pady=(4, 20), sticky="w")
 
@@ -302,7 +301,7 @@ class DriverTab:
 
         self.refresh()
 
-    # ── Helpers ───────────────────────────────────────────────────────────────
+    # helpers
     def _status_badge(self, parent, status: str) -> ctk.CTkLabel:
         bg, fg = STATUS_COLORS.get(status, ("#F3F4F6", "#374151"))
         return ctk.CTkLabel(
@@ -316,7 +315,7 @@ class DriverTab:
         )
 
     def _render_rows(self, drivers):
-        # Clear previous rows
+        # clear previous rows
         for w in self.rows_frame.winfo_children():
             w.destroy()
         self._row_data = drivers
@@ -360,7 +359,6 @@ class DriverTab:
         d = self.driver_ctrl.get_driver_by_id(self._row_data[idx].driver_id)
         if d is None:
             return
-        self.selected_id = d.driver_id
         self.clear_form()
         self.selected_id = d.driver_id
         if d.full_name:       self.name_entry.insert(0, d.full_name)
@@ -376,7 +374,7 @@ class DriverTab:
     def _on_filter_change(self, _=None):
         self.on_filter()
 
-    # ── CRUD & refresh ────────────────────────────────────────────────────────
+    # CRUD & refresh
     def refresh(self):
         drivers = self.driver_ctrl.get_all_drivers()
         self._render_rows(drivers)
@@ -387,7 +385,7 @@ class DriverTab:
             issued    = datetime.strptime(self.issued_entry.get(),    "%Y-%m-%d").date() if self.issued_entry.get()    else None
             expiry    = datetime.strptime(self.expiry_entry.get(),    "%Y-%m-%d").date() if self.expiry_entry.get()    else None
         except ValueError:
-            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            show_error("Invalid Date", "Dates must be in YYYY-MM-DD format.")
             return
 
         driver = Driver(
@@ -404,9 +402,9 @@ class DriverTab:
         )
         result = self.driver_ctrl.insert_driver(driver)
         if result is None:
-            messagebox.showerror("Error", "Failed to add driver.")
+            show_error("Failed to add driver.")
             return
-        messagebox.showinfo("Success", "Driver added.")
+        show_success("Driver added.")
         self.refresh()
         self.clear_form()
 
@@ -424,14 +422,14 @@ class DriverTab:
 
     def on_edit(self):
         if self.selected_id is None:
-            messagebox.showwarning("No Selection", "Select a driver to edit.")
+            show_warning("No Selection", "Select a driver to edit.")
             return
         try:
             birthdate = datetime.strptime(self.birthdate_entry.get(), "%Y-%m-%d").date() if self.birthdate_entry.get() else None
             issued    = datetime.strptime(self.issued_entry.get(),    "%Y-%m-%d").date() if self.issued_entry.get()    else None
             expiry    = datetime.strptime(self.expiry_entry.get(),    "%Y-%m-%d").date() if self.expiry_entry.get()    else None
         except ValueError:
-            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            show_error("Invalid Date", "Dates must be in YYYY-MM-DD format.")
             return
 
         driver = Driver(
@@ -448,23 +446,23 @@ class DriverTab:
         )
         result = self.driver_ctrl.update_driver(driver)
         if result is None:
-            messagebox.showerror("Error", "Failed to update driver.")
+            show_error("Failed to update driver.")
             return
-        messagebox.showinfo("Success", "Driver updated.")
+        show_success("Driver updated.")
         self.refresh()
         self.clear_form()
 
     def on_delete(self):
         if self.selected_id is None:
-            messagebox.showwarning("No Selection", "Select a driver to delete.")
+            show_warning("No Selection", "Select a driver to delete.")
             return
-        if not messagebox.askyesno("Confirm Delete", "Are you sure you want to delete this driver?"):
+        if not show_confirm("Confirm Delete", "Are you sure you want to delete this driver?"):
             return
         result = self.driver_ctrl.delete_driver(self.selected_id)
         if result is None:
-            messagebox.showerror("Error", "Failed to delete driver.")
+            show_error("Failed to delete driver.")
             return
-        messagebox.showinfo("Success", "Driver deleted.")
+        show_success("Driver deleted.")
         self.refresh()
         self.clear_form()
 
@@ -488,6 +486,6 @@ class DriverTab:
             return
         self._render_rows(drivers)
 
-    # Legacy ttk binding kept for compatibility
+    # kept for compatibility
     def on_row_select(self, event):
         pass
