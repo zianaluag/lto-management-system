@@ -271,12 +271,18 @@ class VehicleTab:
         show_success("Vehicle updated.")
         self.refresh(); self.clear_form()
 
+
     def on_delete(self):
         if self.selected_plate is None:
             show_warning("Select a vehicle to delete."); return
         if not show_confirm("Delete this vehicle?"): return
-        if self.vehicle_ctrl.delete_vehicle(self.selected_plate) is None:
-            show_error("Failed to delete vehicle."); return
+        result = self.vehicle_ctrl.delete_vehicle(self.selected_plate)
+        if result is False:
+            show_error("Cannot Delete", "This vehicle still has registrations or violations on record. Remove those first.")
+            return
+        if result is None:
+            show_error("Failed to delete vehicle.")
+            return
         show_success("Vehicle deleted.")
         self.refresh(); self.clear_form()
 

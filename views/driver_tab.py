@@ -5,7 +5,7 @@ from views.dialog import show_error, show_success, show_warning, show_confirm
 from controllers.driver_controller import DriverController
 from models.driver import Driver
 
-# design tokens
+# design tokens (must match main_window.py)
 NAVY       = "#1B2A4A"
 GOLD       = "#F5A623"
 BG         = "#F4F6FA"
@@ -459,6 +459,9 @@ class DriverTab:
         if not show_confirm("Confirm Delete", "Are you sure you want to delete this driver?"):
             return
         result = self.driver_ctrl.delete_driver(self.selected_id)
+        if result is False:
+            show_error("Cannot Delete", "This driver still owns vehicles or has violations on record. Remove those first.")
+            return
         if result is None:
             show_error("Failed to delete driver.")
             return

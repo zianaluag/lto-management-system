@@ -83,6 +83,16 @@ class DriverController:
 
 
     def delete_driver(self, driver_id: int) -> bool | None:
+        # check first if the driver owns any vehicle
+        self.db.cur().execute("SELECT COUNT(*) FROM vehicle WHERE owner_id=%s", (driver_id,))
+        if self.db.cur().fetchone()[0] > 0:
+            return False
+
+        # then check if the driver has any violation on record
+        self.db.cur().execute("SELECT COUNT(*) FROM violation WHERE driver_id=%s", (driver_id,))
+        if self.db.cur().fetchone()[0] > 0:
+            return False
+
         try:
             self.db.cur().execute(
                 f"DELETE FROM {self.TABLE_NAME} WHERE driver_id=%s",

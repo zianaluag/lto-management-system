@@ -78,6 +78,16 @@ class VehicleController:
         
 
     def delete_vehicle(self, plate_no: str) -> bool | None:
+        # check first if there are any registrations for this vehicle
+        self.db.cur().execute("SELECT COUNT(*) FROM registration WHERE plate_no=%s", (plate_no,))
+        if self.db.cur().fetchone()[0] > 0:
+            return False
+
+        # then check if there are any violations for this vehicle
+        self.db.cur().execute("SELECT COUNT(*) FROM violation WHERE plate_no=%s", (plate_no,))
+        if self.db.cur().fetchone()[0] > 0:
+            return False
+
         try:
             self.db.cur().execute(
                 f"DELETE FROM {self.TABLE_NAME} WHERE plate_no=%s",
