@@ -83,6 +83,16 @@ class DriverController:
 
 
     def delete_driver(self, driver_id: int) -> bool | None:
+        # check first if the driver owns any vehicle
+        self.db.cur().execute("SELECT COUNT(*) FROM vehicle WHERE owner_id=%s", (driver_id,))
+        if self.db.cur().fetchone()[0] > 0:
+            return False
+
+        # then check if the driver has any violation on record
+        self.db.cur().execute("SELECT COUNT(*) FROM violation WHERE driver_id=%s", (driver_id,))
+        if self.db.cur().fetchone()[0] > 0:
+            return False
+
         try:
             self.db.cur().execute(
                 f"DELETE FROM {self.TABLE_NAME} WHERE driver_id=%s",
@@ -141,14 +151,15 @@ class DriverController:
         return results
     
     def filter_by_age_and_sex(self, min_age: int, max_age: int, sex: str | None = None) -> list[Driver]:
+        # use DATEDIFF/365 so the age accounts for whether the birthday has happened yet this year
         if sex is None:
             self.db.cur().execute(
-                f"SELECT * FROM {self.TABLE_NAME} WHERE (YEAR(CURDATE()) - YEAR(birthdate)) BETWEEN %s AND %s",
+                f"SELECT * FROM {self.TABLE_NAME} WHERE FLOOR(DATEDIFF(CURDATE(), birthdate) / 365) BETWEEN %s AND %s",
                 (min_age, max_age)
             )
         else:
             self.db.cur().execute(
-                f"SELECT * FROM {self.TABLE_NAME} WHERE (YEAR(CURDATE()) - YEAR(birthdate)) BETWEEN %s AND %s AND sex=%s",
+                f"SELECT * FROM {self.TABLE_NAME} WHERE FLOOR(DATEDIFF(CURDATE(), birthdate) / 365) BETWEEN %s AND %s AND sex=%s",
                 (min_age, max_age, sex)
             )
 
