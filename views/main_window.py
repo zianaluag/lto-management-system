@@ -9,13 +9,11 @@ from views.registration_tab import RegistrationTab
 from views.violation_tab import ViolationTab
 from views.reports_tab import ReportsTab
 
-# ── Theme ────────────────────────────────────────────────────────────────────
+# theme
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
-ctk.set_widget_scaling(1.5)   # scales all widgets
-ctk.set_window_scaling(1.5)   # scales the window itself
 
-# ── Design tokens (used across all tabs via import) ──────────────────────────
+# design tokens (used across all tabs via import)
 NAVY        = "#1B2A4A"
 NAVY_HOVER  = "#243659"
 GOLD        = "#F5A623"
@@ -45,7 +43,7 @@ class MainWindow:
         self.registration_ctrl = registration_ctrl
         self.violation_ctrl    = violation_ctrl
 
-        # Smart scaling based on screen size
+        # pick a scale based on screen size, then apply once
         self.root = ctk.CTk()
         screen_h = self.root.winfo_screenheight()
 
@@ -59,12 +57,11 @@ class MainWindow:
         ctk.set_widget_scaling(scale)
         ctk.set_window_scaling(scale)
 
-        # Fill most of the screen
+        # fill most of the screen
         w = int(self.root.winfo_screenwidth() * 0.85)
         h = int(screen_h * 0.85)
         self.root.geometry(f"{w}x{h}")
 
-        self.root.tk.call('tk', 'scaling', 2.0)
         self.root.title("LTO Information Management System")
         self.root.configure(fg_color=BG)
         self.root.resizable(True, True)
@@ -74,16 +71,12 @@ class MainWindow:
         self._build_content_area()
         self._show_tab("Drivers")   # default tab
 
-    def _on_scale_change(self, value):
-        ctk.set_widget_scaling(value)
-        ctk.set_window_scaling(value)
-
-    # ── Layout skeleton ───────────────────────────────────────────────────────
+    # layout skeleton
     def _build_layout(self):
         self.root.columnconfigure(1, weight=1)
         self.root.rowconfigure(0, weight=1)
 
-    # ── Sidebar ───────────────────────────────────────────────────────────────
+    # sidebar
     def _build_sidebar(self):
         self.sidebar = ctk.CTkFrame(
             self.root, width=SIDEBAR_W, fg_color=NAVY, corner_radius=0
@@ -92,7 +85,7 @@ class MainWindow:
         self.sidebar.grid_propagate(False)
         self.sidebar.columnconfigure(0, weight=1)
 
-        # ── Logo / title block ------------------------------------------------
+        # logo / title block
         logo_frame = ctk.CTkFrame(self.sidebar, fg_color="transparent")
         logo_frame.grid(row=0, column=0, padx=16, pady=(28, 8), sticky="ew")
 
@@ -119,12 +112,12 @@ class MainWindow:
             justify="center",
         ).pack(anchor="center")
 
-        # ── Divider -----------------------------------------------------------
+        # divider
         ctk.CTkFrame(
             self.sidebar, height=1, fg_color="#2D4068"
         ).grid(row=1, column=0, sticky="ew", padx=16, pady=(8, 16))
 
-        # ── Nav buttons ------------------------------------------------------
+        # nav buttons
         nav_items = [
             ("🪪  Drivers",       "Drivers"),
             ("🚙  Vehicles",      "Vehicles"),
@@ -149,7 +142,7 @@ class MainWindow:
             btn.grid(row=i + 2, column=0, padx=10, pady=2, sticky="ew")
             self._nav_buttons[key] = btn
 
-        # ── Version footer ----------------------------------------------------
+        # version footer
         self.sidebar.rowconfigure(20, weight=1)
         ctk.CTkLabel(
             self.sidebar,
@@ -158,7 +151,7 @@ class MainWindow:
             text_color="#4A5568",
         ).grid(row=21, column=0, pady=(0, 14))
 
-    # ── Content area ──────────────────────────────────────────────────────────
+    # content area
     def _build_content_area(self):
         self.content_area = ctk.CTkFrame(
             self.root, fg_color=BG, corner_radius=0
@@ -167,7 +160,7 @@ class MainWindow:
         self.content_area.columnconfigure(0, weight=1)
         self.content_area.rowconfigure(1, weight=1)
 
-        # ── Top header bar ----------------------------------------------------
+        # top header bar
         self.header_bar = ctk.CTkFrame(
             self.content_area, fg_color=SURFACE, height=56, corner_radius=0
         )
@@ -193,7 +186,7 @@ class MainWindow:
             self.content_area, height=2, fg_color=GOLD, corner_radius=0
         ).grid(row=0, column=0, sticky="sew")
 
-        # ── Scrollable page container -----------------------------------------
+        # scrollable page container
         self.page_container = ctk.CTkScrollableFrame(
             self.content_area, fg_color=BG, corner_radius=0,
             scrollbar_button_color=BORDER,
@@ -202,7 +195,7 @@ class MainWindow:
         self.page_container.grid(row=1, column=0, sticky="nsew")
         self.page_container.columnconfigure(0, weight=1)
 
-        # ── Lazily instantiate tab views --------------------------------------
+        # instantiate tab views
         self._tab_instances: dict = {}
         self._tab_frames:    dict = {}
         self._tab_builders = {
@@ -219,13 +212,13 @@ class MainWindow:
             ),
         }
 
-    # ── Tab switching ─────────────────────────────────────────────────────────
+    # tab switching
     def _show_tab(self, key: str):
-        # Hide all existing frames
+        # hide all existing frames
         for frame in self._tab_frames.values():
             frame.grid_remove()
 
-        # Build tab lazily on first visit
+        # build tab on first visit
         if key not in self._tab_frames:
             frame = ctk.CTkFrame(
                 self.page_container, fg_color="transparent", corner_radius=0
@@ -237,10 +230,10 @@ class MainWindow:
         else:
             self._tab_frames[key].grid()
 
-        # Update header label
+        # update header label
         self.header_label.configure(text=key)
 
-        # Update nav button highlights
+        # update nav button highlights
         for k, btn in self._nav_buttons.items():
             if k == key:
                 btn.configure(fg_color=GOLD, text_color=NAVY)
