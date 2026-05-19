@@ -59,6 +59,8 @@ class MainWindow:
         h = int(screen_h * 0.85)
         self.root.geometry(f"{w}x{h}")
 
+        self.root.iconbitmap("assets/app_icon.ico")
+
         self.root.title("LTO Information Management System")
         self.root.configure(fg_color=BG)
         self.root.resizable(True, True)
