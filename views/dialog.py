@@ -37,7 +37,7 @@ class CTkDialog(ctk.CTkToplevel):
         self.geometry(f"{w}x{h}+{(sw-w)//2}+{(sh-h)//2}")
 
     def _build(self, message, kind, ask):
-        # ── Icon + message row ────────────────────────────────────────────
+        # icon + message row
         top = ctk.CTkFrame(self, fg_color="#F4F6FA", corner_radius=0)
         top.pack(fill="x", padx=0, pady=0)
 
@@ -62,10 +62,10 @@ class CTkDialog(ctk.CTkToplevel):
             anchor="w",
         ).pack(side="left", padx=(0, 24), pady=24)
 
-        # ── Divider ───────────────────────────────────────────────────────
+        # divider
         ctk.CTkFrame(self, height=1, fg_color="#E2E8F0").pack(fill="x")
 
-        # ── Button row ────────────────────────────────────────────────────
+        # button row
         btn_row = ctk.CTkFrame(self, fg_color="#FFFFFF", corner_radius=0)
         btn_row.pack(fill="x", padx=20, pady=16)
 
@@ -107,16 +107,30 @@ class CTkDialog(ctk.CTkToplevel):
         return f"#{max(r-30,0):02x}{max(g-30,0):02x}{max(b-30,0):02x}"
 
 
-# ── Module-level helpers (drop-in replacements) ───────────────────────────────
-def show_error(message: str, title: str = "Error"):
-    CTkDialog(title, message, kind="error")
+# module-level helpers (drop-in replacements for tkinter.messagebox)
+# order is (title, message) to match messagebox.showerror(title, message)
+def show_error(title: str, message: str | None = None):
+    if message is None:
+        # called with a single argument, treat as message
+        CTkDialog("Error", title, kind="error")
+    else:
+        CTkDialog(title, message, kind="error")
 
-def show_success(message: str, title: str = "Success"):
-    CTkDialog(title, message, kind="success")
+def show_success(title: str, message: str | None = None):
+    if message is None:
+        CTkDialog("Success", title, kind="success")
+    else:
+        CTkDialog(title, message, kind="success")
 
-def show_warning(message: str, title: str = "Warning"):
-    CTkDialog(title, message, kind="warning")
+def show_warning(title: str, message: str | None = None):
+    if message is None:
+        CTkDialog("Warning", title, kind="warning")
+    else:
+        CTkDialog(title, message, kind="warning")
 
-def show_confirm(message: str, title: str = "Confirm") -> bool:
-    d = CTkDialog(title, message, kind="question", ask=True)
+def show_confirm(title: str, message: str | None = None) -> bool:
+    if message is None:
+        d = CTkDialog("Confirm", title, kind="question", ask=True)
+    else:
+        d = CTkDialog(title, message, kind="question", ask=True)
     return d.result
