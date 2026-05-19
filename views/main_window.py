@@ -45,10 +45,27 @@ class MainWindow:
         self.registration_ctrl = registration_ctrl
         self.violation_ctrl    = violation_ctrl
 
+        # Smart scaling based on screen size
         self.root = ctk.CTk()
+        screen_h = self.root.winfo_screenheight()
+
+        if screen_h >= 1440:
+            scale = 1.5
+        elif screen_h >= 900:
+            scale = 1.25
+        else:
+            scale = 1.0
+
+        ctk.set_widget_scaling(scale)
+        ctk.set_window_scaling(scale)
+
+        # Fill most of the screen
+        w = int(self.root.winfo_screenwidth() * 0.85)
+        h = int(screen_h * 0.85)
+        self.root.geometry(f"{w}x{h}")
+
         self.root.tk.call('tk', 'scaling', 2.0)
         self.root.title("LTO Information Management System")
-        self.root.geometry("1280x800")
         self.root.configure(fg_color=BG)
         self.root.resizable(True, True)
 
@@ -131,28 +148,6 @@ class MainWindow:
             )
             btn.grid(row=i + 2, column=0, padx=10, pady=2, sticky="ew")
             self._nav_buttons[key] = btn
-
-        # ── Scale control ─────────────────────────────────────────────────────────
-        ctk.CTkLabel(
-            self.sidebar,
-            text="UI Scale",
-            font=ctk.CTkFont(size=10),
-            text_color="#4A5568",
-        ).grid(row=19, column=0, pady=(0, 2))
-
-        self.scale_slider = ctk.CTkSlider(
-            self.sidebar,
-            from_=1.0,
-            to=2.0,
-            number_of_steps=10,
-            command=self._on_scale_change,
-            button_color=GOLD,
-            button_hover_color="#E09515",
-            progress_color=GOLD,
-            fg_color="#2D4068",
-        )
-        self.scale_slider.set(1.5)  # default
-        self.scale_slider.grid(row=20, column=0, padx=16, pady=(0, 8), sticky="ew")
 
         # ── Version footer ----------------------------------------------------
         self.sidebar.rowconfigure(20, weight=1)

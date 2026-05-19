@@ -1,6 +1,6 @@
 import customtkinter as ctk
 from datetime import datetime
-from views.dialog import show_error, show_success, show_warning, show_confirm
+from tkinter import messagebox
 
 from controllers.driver_controller import DriverController
 from models.driver import Driver
@@ -387,7 +387,7 @@ class DriverTab:
             issued    = datetime.strptime(self.issued_entry.get(),    "%Y-%m-%d").date() if self.issued_entry.get()    else None
             expiry    = datetime.strptime(self.expiry_entry.get(),    "%Y-%m-%d").date() if self.expiry_entry.get()    else None
         except ValueError:
-            show_error("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
             return
 
         driver = Driver(
@@ -404,9 +404,9 @@ class DriverTab:
         )
         result = self.driver_ctrl.insert_driver(driver)
         if result is None:
-            show_error("Failed to add driver.")
+            messagebox.showerror("Error", "Failed to add driver.")
             return
-        show_success("Driver added.")
+        messagebox.showinfo("Success", "Driver added.")
         self.refresh()
         self.clear_form()
 
@@ -424,14 +424,14 @@ class DriverTab:
 
     def on_edit(self):
         if self.selected_id is None:
-            show_warning("Select a driver to edit.")
+            messagebox.showwarning("No Selection", "Select a driver to edit.")
             return
         try:
             birthdate = datetime.strptime(self.birthdate_entry.get(), "%Y-%m-%d").date() if self.birthdate_entry.get() else None
             issued    = datetime.strptime(self.issued_entry.get(),    "%Y-%m-%d").date() if self.issued_entry.get()    else None
             expiry    = datetime.strptime(self.expiry_entry.get(),    "%Y-%m-%d").date() if self.expiry_entry.get()    else None
         except ValueError:
-            show_error("Invalid Date", "Dates must be in YYYY-MM-DD format.")
+            messagebox.showerror("Invalid Date", "Dates must be in YYYY-MM-DD format.")
             return
 
         driver = Driver(
@@ -448,23 +448,23 @@ class DriverTab:
         )
         result = self.driver_ctrl.update_driver(driver)
         if result is None:
-            show_error("Failed to update driver.")
+            messagebox.showerror("Error", "Failed to update driver.")
             return
-        show_success("Driver updated.")
+        messagebox.showinfo("Success", "Driver updated.")
         self.refresh()
         self.clear_form()
 
     def on_delete(self):
         if self.selected_id is None:
-            show_warning("Select a driver to delete.")
+            messagebox.showwarning("No Selection", "Select a driver to delete.")
             return
-        if not show_confirm("Are you sure you want to delete this driver?"):
+        if not messagebox.askyesno("Confirm Delete", "Are you sure you want to delete this driver?"):
             return
         result = self.driver_ctrl.delete_driver(self.selected_id)
         if result is None:
-            show_error("Failed to delete driver.")
+            messagebox.showerror("Error", "Failed to delete driver.")
             return
-        show_success("Driver deleted.")
+        messagebox.showinfo("Success", "Driver deleted.")
         self.refresh()
         self.clear_form()
 
