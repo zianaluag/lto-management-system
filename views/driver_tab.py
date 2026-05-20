@@ -514,7 +514,10 @@ class DriverTab:
     def on_filter(self):
         lt = self.filter_type.get()
         ls = self.filter_status.get()
-        if lt != "All":
+
+        if lt != "All" and ls != "All":
+            self._render_rows(self.driver_ctrl.filter_by_type_and_status(lt, ls))
+        elif lt != "All":
             self._render_rows(self.driver_ctrl.filter_by_license_type(lt))
         elif ls != "All":
             self._render_rows(self.driver_ctrl.filter_by_license_status(ls))

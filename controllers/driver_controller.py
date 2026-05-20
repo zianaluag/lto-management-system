@@ -171,3 +171,18 @@ class DriverController:
             results.append(Driver(*row))
 
         return results
+
+
+    def filter_by_type_and_status(self, license_type: str, status: str) -> list[Driver]:
+        self.db.cur().execute(
+            f"SELECT * FROM {self.TABLE_NAME} WHERE license_type=%s AND license_status=%s",
+            (license_type, status)
+        )
+        raw_result = self.db.cur().fetchall()
+
+        results: list[Driver] = []
+
+        for row in raw_result:
+            results.append(Driver(*row))
+
+        return results

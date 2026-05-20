@@ -73,7 +73,7 @@ INSERT INTO driver(full_name, birthdate, sex, address, license_no, license_type,
 ('Binibining Baklang Harry', '1992-07-18', 'M', 'Cebu City', 'D05-92-007890', 'Non-Professional', 'valid', '2022-07-18', '2027-07-18'),
 
 ('Ian Maluag', '1991-02-14', 'M', 'Quezon City', 'D06-91-001245', 'Professional', 'valid', '2021-02-14', '2026-02-14'), 
-('Mark  Feliz Navidad', '1993-09-11', 'M', 'Taguig City', 'D07-93-008912', 'Student', 'expired', '2018-09-11', '2023-09-11'), 
+('Mark Feliz Navidad', '1993-09-11', 'M', 'Taguig City', 'D07-93-008912', 'Student', 'expired', '2018-09-11', '2023-09-11'), 
 ('Shane Anobayan', '1987-06-23', 'F', 'Manila ', 'D08-87-004567', 'Non-Professional', 'valid', '2020-06-23', '2025-06-23'), 
 ('Van Arellano', '1995-04-19', 'M', 'Taguig City', 'D09-95-006789', 'Non-Professional', 'valid', '2022-04-19', '2027-04-19'), 
 ('Juan Cristo Bawagan', '1994-01-27', 'M', 'Parañaque City', 'D10-94-007654', 'Student', 'expired', '2017-01-27', '2022-01-27'), 
