@@ -206,9 +206,9 @@ class ReportsTab:
         self.parent.rowconfigure(0, weight=1)
 
         # ── Left sub-nav ──────────────────────────────────────────────────────
-        nav = ctk.CTkFrame(self.parent, width=190, fg_color="#EEF2F7",
+        nav = ctk.CTkFrame(self.parent, width=220, fg_color="#EEF2F7",
                            corner_radius=12, border_width=1, border_color=BORDER)
-        nav.grid(row=0, column=0, padx=(16, 8), pady=16, sticky="ns")
+        nav.grid(row=0, column=0, padx=(16, 8), pady=(16, 0), sticky="nsew")
         nav.grid_propagate(False)
         nav.columnconfigure(0, weight=1)
 
@@ -249,9 +249,10 @@ class ReportsTab:
         # ── Right content area ────────────────────────────────────────────────
         self.content = ctk.CTkScrollableFrame(
             self.parent, fg_color=BG, corner_radius=0,
+            height=600,
             scrollbar_button_color=BORDER,
             scrollbar_button_hover_color=TEXT_MUTED)
-        self.content.grid(row=0, column=1, padx=(0, 16), pady=16, sticky="nsew")
+        self.content.grid(row=0, column=1, padx=(0, 16), pady=(16, 0), sticky="nsew")
         self.content.columnconfigure(0, weight=1)
 
         # Default: show first report
