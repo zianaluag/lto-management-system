@@ -20,9 +20,15 @@ BTN_BLUE    = "#2563EB"
 BTN_BLUE_HV = "#1D4ED8"
 
 VTYPE_COLORS = {
-    "motorcycle": ("#EDE9FE", "#5B21B6"),
-    "private":    ("#DBEAFE", "#1E40AF"),
-    "public":     ("#D1FAE5", "#065F46"),
+    "A":  ("#EDE9FE", "#5B21B6"),
+    "A1": ("#F3E8FF", "#7C3AED"),
+    "B":  ("#DBEAFE", "#1E40AF"),
+    "B1": ("#E0F2FE", "#0369A1"),
+    "B2": ("#CFFAFE", "#0E7490"),
+    "C":  ("#FEF9C3", "#854D0E"),
+    "D":  ("#D1FAE5", "#065F46"),
+    "BE": ("#FFE4E6", "#9F1239"),
+    "CE": ("#FEE2E2", "#7F1D1D"),
 }
 
 COL_SPECS = [
@@ -140,7 +146,7 @@ class VehicleModal(ctk.CTkToplevel):
         self.plate_entry   = field("Plate No",   entry("e.g. ABC 1234", state=plate_state), 0, 0)
         self.engine_entry  = field("Engine No",  entry("e.g. EN-001234"),                   0, 1)
         self.chassis_entry = field("Chassis No", entry("e.g. CH-001234"),                   1, 0)
-        self.type_combo    = field("Type",       combo(["motorcycle", "private", "public"]), 1, 1)
+        self.type_combo    = field("Type",       combo(["A", "A1", "B", "B1", "B2", "C", "D", "BE", "CE"]), 1, 1)
         self.make_entry    = field("Make",       entry("e.g. Toyota"),                       2, 0)
         self.model_entry   = field("Model",      entry("e.g. Vios"),                         2, 1)
         self.year_entry    = field("Year",       entry("e.g. 2022"),                         3, 0)
