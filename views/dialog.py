@@ -20,6 +20,7 @@ class CTkDialog(ctk.CTkToplevel):
         self.title(title)
         self.resizable(False, False)
         self.configure(fg_color="#FFFFFF")
+        self.attributes("-topmost", True)
 
         self._build(message, kind, ask)
 
@@ -95,6 +96,7 @@ class CTkDialog(ctk.CTkToplevel):
     def _no(self):  self.result = False; self.destroy()
 
     def _activate(self):
+        self.attributes("-topmost", False)
         self.deiconify()
         self.lift()
         self.focus_force()

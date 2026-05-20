@@ -64,11 +64,12 @@ class ViolationModal(ctk.CTkToplevel):
         self.title("Edit Violation" if self.is_edit else "Add New Violation")
         self.resizable(False, False)
         self.configure(fg_color=BG)
+        self.attributes("-topmost", True) 
         self._build()
         if self.is_edit:
             self._prefill()
         self.after(100, self._center)
-        self.after(150, self._safe_grab)
+        self.after(200, self._safe_grab)
 
     def _center(self):
         self.update_idletasks()
@@ -78,7 +79,9 @@ class ViolationModal(ctk.CTkToplevel):
 
     def _safe_grab(self):
         try:
+            self.attributes("-topmost", False)
             self.grab_set()
+            self.focus_force()
         except Exception:
             pass
 
