@@ -32,9 +32,9 @@ VTYPE_COLORS = {
 }
 
 COL_SPECS = [
-    ("Plate No",  90), ("Type",    110), ("Make",   110),
-    ("Model",    110), ("Year",     60), ("Color",   90),
-    ("Owner ID",  80),
+    ("Plate No",  90), ("Type",    130), ("Make",   110),
+    ("Model",    130), ("Year",     60), ("Color",   90),
+    ("Owner ID", 100),
 ]
 
 
@@ -294,6 +294,8 @@ class VehicleTab:
                          font=ctk.CTkFont(size=11, weight="bold"),
                          text_color=TEXT_MUTED, anchor="w"
                          ).grid(row=0, column=i, padx=4, pady=8, sticky="w")
+        for i, (_, col_w) in enumerate(COL_SPECS):
+            header.grid_columnconfigure(i, minsize=col_w)
 
         self.rows_frame = ctk.CTkScrollableFrame(
             table_card, height=260, fg_color="transparent",
@@ -404,6 +406,8 @@ class VehicleTab:
                                  text_color=TEXT, anchor="w"
                                  ).grid(row=0, column=j, padx=4, pady=8, sticky="w")
 
+            for k, (_, col_w) in enumerate(COL_SPECS):
+                rf.grid_columnconfigure(k, minsize=col_w)
             accent = ctk.CTkFrame(rf, width=4, fg_color="transparent", corner_radius=2)
             accent.place(x=0, rely=0, relheight=1)
             self._row_frames.append((rf, accent, i, row_bg))
